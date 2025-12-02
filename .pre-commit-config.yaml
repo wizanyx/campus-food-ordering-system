@@ -105,8 +105,6 @@ repos:
         files: \.py$
       - id: detect-private-key
       - id: end-of-file-fixer
-      - id: mixed-line-ending
-        args: [--fix=lf]
       - id: name-tests-test
         files: ^backend/tests/.*\.py$
         args: [--pytest-test-first]
