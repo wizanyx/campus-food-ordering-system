@@ -76,14 +76,19 @@ echo ""
 
 # Check Python version
 log_info "Checking Python version..."
-if ! command_exists python3; then
-    log_error "Python 3 is not installed"
+PYTHON_CMD=""
+if command_exists python3; then
+    PYTHON_CMD=python3
+elif command_exists python; then
+    PYTHON_CMD=python
+else
+    log_error "Python is not installed"
     log_warning "Please install Python 3.13+ first"
     log_warning "Visit: https://www.python.org/downloads/"
     exit 1
 fi
 
-PYTHON_VERSION=$(python3 --version | awk '{print $2}')
+PYTHON_VERSION=$($PYTHON_CMD --version 2>&1 | awk '{print $2}')
 REQUIRED_PYTHON_VERSION="3.13.0"
 
 if [ "$(printf '%s\n' "$REQUIRED_PYTHON_VERSION" "$PYTHON_VERSION" | sort -V | head -n1)" != "$REQUIRED_PYTHON_VERSION" ]; then
@@ -96,7 +101,7 @@ log_success "Python $PYTHON_VERSION"
 log_info "Checking Poetry..."
 if ! command_exists poetry; then
     log_warning "Poetry not found. Installing..."
-    curl -sSL https://install.python-poetry.org | python3 -
+    curl -sSL https://install.python-poetry.org | $PYTHON_CMD -
     export PATH="$HOME/.local/bin:$PATH"
 
     if ! command_exists poetry; then
