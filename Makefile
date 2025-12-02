@@ -98,7 +98,7 @@ db-reset:  ## Reset database (WARNING: deletes all data)
 # ============================================================================
 
 frontend-install:  ## Install all frontend dependencies
-	@cd frontend && npm install
+	@cd frontend && npm ci
 
 frontend-test:  ## Run frontend tests
 	@cd frontend && npm run test

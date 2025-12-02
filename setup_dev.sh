@@ -219,7 +219,7 @@ cd frontend
 
 # Install frontend dependencies
 log_info "📦 Installing frontend dependencies..."
-npm install
+npm ci
 log_success "Frontend dependencies installed"
 echo ""
 

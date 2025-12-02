@@ -55,6 +55,10 @@ jobs:
       - name: Install dependencies
         run: poetry install --with dev
 
+      - name: Install frontend dependencies for pre-commit hooks
+        # Some pre-commit hooks run frontend linters/formatters. Install frontend deps so those hooks have binaries available.
+        run: npm ci --prefix ../frontend
+
       - name: Run pre-commit checks
         run: poetry run pre-commit run --all-files
 
