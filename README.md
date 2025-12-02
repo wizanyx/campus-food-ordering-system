@@ -1,40 +1,201 @@
-# Final Project Template
+# Wooster Late Night Food Ordering
 
-This is the template for creating your final project. I have included with this a basic, but fully functioning
-example application so you can observe how the code is working and map your implementation to this template. The
-project is divided into two separate applications, the `frontend` which is all your React code, and the `backend` which
-is all the Flask code.
+A full-stack web application for ordering food from Lowry during late-night hours at The College of Wooster.
 
-## .flaskenv
+[![CI](https://github.com/YOUR_USERNAME/wooster-late-night-food/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/wooster-late-night-food/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-I did not include a `.flaskenv` in this template. Some folks might be using external API keys in their project,
-and I would like to avoid those becoming accessible via GitHub code.
+## 🎯 Features
 
-To get your project started, you can create a `.flaskenv` in your `backend` directory with the following content to get started:
+- **Student Portal**: Browse menus, place orders, track order status in real-time
+- **Worker Dashboard**: View incoming orders, mark orders as ready
+- **Admin Panel**: Manage menus, menu items, and user accounts
+- **Real-time Notifications**: WebSocket-based instant updates when orders are ready
+- **Responsive Design**: Works seamlessly on desktop and mobile devices
 
+## 🏗️ Tech Stack
+
+### Frontend
+- **React 18** with TypeScript
+- **Vite** - Fast build tool and dev server
+- **TailwindCSS** - Utility-first CSS framework
+- **React Router** - Client-side routing
+- **React Query** - Server state management
+- **Zustand** - Client state management
+- **Socket.IO** - Real-time WebSocket communication
+
+### Backend
+- **FastAPI** - Modern Python web framework
+- **Python 3.13** with type hints
+- **PostgreSQL** - Relational database
+- **SQLAlchemy** (async) - ORM
+- **Alembic** - Database migrations
+- **Pydantic v2** - Data validation
+- **JWT** - Authentication
+
+### DevOps & Tools
+- **Docker** - PostgreSQL containerization
+- **Poetry** - Python dependency management
+- **Ruff** - Fast Python linter
+- **ESLint + Prettier** - JavaScript/TypeScript code quality
+- **Pytest + Vitest** - Testing frameworks
+- **GitHub Actions** - CI/CD
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- Python 3.13+
+- Node.js 20+
+- Docker & Docker Compose
+- Poetry
+
+### Installation
+
+1. **Clone the repository**
+```bash
+   git clone https://github.com/YOUR_USERNAME/wooster-late-night-food.git
+   cd wooster-late-night-food
 ```
-FLASK_APP=run
-FLASK_ENV=development
-FLASK_DEBUG=1
-SECRET_KEY=CHANGEMEPLEASE!
-DATABASE=todo.db
+
+2. **Run setup script**
+```bash
+   ./setup.sh --dev
 ```
 
-## Running the project
+3. **Start PostgreSQL and development servers**
+```bash
+   make run
+```
 
-To run this application you will:
+4. **Access the application**
+   - Frontend: http://localhost:5173
+   - Backend API: http://localhost:8000
+   - API Documentation: http://localhost:8000/api/docs
 
-1) Open a terminal and use the "split terminal button"
-2) Keep one of the terminals in the `backend` folder and the other should be in the `frontend` folder
-3) In the `backend` terminal, create the python venv and use pip to install all the dependencies from `requirements.txt`
-4) Once you have all the dependencies installed, you have options:
-    * You can initialize the sample database (it does not have data just a schema) using: `flask initdb`
-    * You can run the test suite using; `pytest`
-    * You can start the api service using: `flask run`
-5) With the flask api service running in the `backend` terminal, switch to the `frontend` terminal
-6) Install your dependencies using: `npm install`
-7) Start your React frontend app using `npm run dev`
+## 📁 Project Structure
+```
+wooster-late-night-food/
+├── backend/              # FastAPI backend
+│   ├── app/             # Application code
+│   ├── tests/           # Backend tests
+│   └── alembic/         # Database migrations
+├── frontend/            # React frontend
+│   ├── src/            # Source code
+│   └── tests/          # Frontend tests
+├── .github/
+│   └── workflows/      # CI/CD pipelines
+├── Makefile            # Development commands
+├── docker-compose.yml  # PostgreSQL setup
+└── setup.sh           # Initial setup script
+```
 
-At this point the application is ready to run. In the future, you will only need to have your two terminals open,
-ensure your `backend` terminal has your Python environment activated, and use `flask run` for the backend and
-`npm run dev` from the `frontend` terminal window.
+## 🛠️ Development
+
+### Available Commands
+```bash
+make help              # Get a list of all available commands
+```
+
+### Running Tests
+```bash
+# All tests
+make test-all
+
+# Backend only
+make backend-test
+
+# Frontend only
+make frontend-test
+
+# With coverage
+make cov-all
+# or individually
+make backend-test-cov
+make frontend-test-cov
+```
+
+### Code Quality
+```bash
+# Run all checks
+make check-all
+
+# Auto-fix issues
+make fix-all
+
+# Individual tools
+make backend-lint     # Ruff linting
+make frontend-lint    # ESLint
+make backend-format   # Ruff formatting
+make frontend-format  # Prettier
+```
+
+## 🚢 Deployment
+
+### Frontend (Vercel)
+1. Connect GitHub repository to Vercel
+2. Configure:
+   - Root Directory: `frontend`
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+3. Add environment variables:
+   - `VITE_API_URL`: Your backend URL
+
+### Backend (Railway)
+1. Connect GitHub repository to Railway
+2. Configure:
+   - Root Directory: `backend`
+   - Build Command: `poetry install --only main`
+   - Start Command: `make backend-run-prod`
+3. Add PostgreSQL database
+4. Configure environment variables from `backend/.env.example`
+
+## 📝 API Documentation
+
+When the backend is running, visit:
+- **Swagger UI**: http://localhost:8000/api/docs
+- **ReDoc**: http://localhost:8000/api/redoc
+
+## 🧪 Testing Strategy
+
+- **Backend**: Pytest with fixtures and factory-boy
+- **Frontend**: Vitest for unit/integration, Playwright for E2E
+- **Pre-commit**: Fast checks (linting, formatting, type checking)
+- **CI**: Comprehensive checks including all tests
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Make your changes
+4. Run checks (`make check-all`)
+5. Commit your changes (`git commit -m 'Add amazing feature'`)
+6. Push to the branch (`git push origin feature/amazing-feature`)
+7. Open a Pull Request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 👤 Authors
+
+**Anany Sachan**
+- GitHub: [@wizanyx](https://github.com/wizanyx)
+- LinkedIn: [anany-sachan](https://linkedin.com/in/anany-sachan)
+
+**Yajas Kandel**
+- GitHub: [@ykande1](https://github.com/ykande1)
+- LinkedIn: [yajas-kandel](https://linkedin.com/in/yajaskandel)
+
+**Aayush Rajak**
+- GitHub: [@arajak8848](https://github.com/arajak8848)
+
+## 🙏 Acknowledgments
+
+- The College of Wooster Computer Science Department
+- FastAPI and React communities
+- All contributors and testers
+
+## 📧 Contact
+
+For questions or suggestions, please open an issue or contact [ananysachan2005@gmail.com](mailto:ananysachan2005@gmail.com).

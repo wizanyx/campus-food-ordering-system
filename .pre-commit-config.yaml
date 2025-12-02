@@ -1,0 +1,116 @@
+# See https://pre-commit.com for more information
+default_language_version:
+  python: python3.13
+
+repos:
+  # ============================================================================
+  # BACKEND (PYTHON)
+  # ============================================================================
+
+  # Poetry validation
+  - repo: https://github.com/python-poetry/poetry
+    rev: "2.2.1"
+    hooks:
+      - id: poetry-check
+        files: ^backend/
+        args: ["-C", "backend"]
+      - id: poetry-lock
+        files: ^backend/
+        args: ["-C", "backend"]
+
+  # Ruff - Fast Python linter and formatter
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.5
+    hooks:
+      - id: ruff
+        files: ^backend/.*\.py$
+        args: [--fix, --exit-non-zero-on-fix, --config=backend/pyproject.toml]
+      - id: ruff-format
+        files: ^backend/.*\.py$
+        args: [--config=backend/pyproject.toml]
+
+  # Mypy - Type checking
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.19.0
+    hooks:
+      - id: mypy
+        files: ^backend/.*\.py$
+        additional_dependencies:
+          - pydantic>=2.0
+          - pydantic-settings>=2.12.0
+          - fastapi>=0.121.3
+          - starlette>=0.27.0
+          - sqlalchemy>=2.0
+          - types-passlib
+          - types-python-jose
+        args: [--config-file=backend/pyproject.toml]
+        exclude: ^backend/(tests/|alembic/)
+
+  # Bandit - Security checks
+  - repo: https://github.com/PyCQA/bandit
+    rev: "1.8.0"
+    hooks:
+      - id: bandit
+        files: ^backend/.*\.py$
+        args: [-c, backend/pyproject.toml]
+        additional_dependencies: ["bandit[toml]"]
+        exclude: ^backend/tests/
+
+  # ============================================================================
+  # FRONTEND (JAVASCRIPT/TYPESCRIPT)
+  # ============================================================================
+
+  - repo: local
+    hooks:
+      - id: frontend-eslint
+        name: ESLint (Frontend)
+        entry: bash -c 'cd frontend && npm run lint -- --fix'
+        language: system
+        files: ^frontend/.*\.(js|jsx|ts|tsx)$
+        pass_filenames: false
+
+      - id: frontend-prettier
+        name: Prettier (Frontend)
+        entry: bash -c 'cd frontend && npm run format'
+        language: system
+        files: ^frontend/.*\.(js|jsx|ts|tsx|json|css|md)$
+        pass_filenames: false
+
+      - id: frontend-typecheck
+        name: TypeScript Check
+        entry: bash -c 'cd frontend && npm run type-check'
+        language: system
+        files: ^frontend/.*\.(ts|tsx)$
+        pass_filenames: false
+
+  # ============================================================================
+  # GENERAL
+  # ============================================================================
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-ast
+        files: \.py$
+      - id: check-case-conflict
+      - id: check-docstring-first
+        files: \.py$
+      - id: check-json
+        exclude: ^(frontend/.*\.json|\.vscode/.*\.json)$
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+        args: [--unsafe]
+      - id: debug-statements
+        files: \.py$
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: name-tests-test
+        files: ^backend/tests/.*\.py$
+        args: [--pytest-test-first]
+      - id: pretty-format-json
+        exclude: ^(frontend/.*\.json|.*package(-lock)?\.json|\.vscode/.*\.json)$
+        args: [--autofix, --indent=2, --no-sort-keys]
+      - id: trailing-whitespace

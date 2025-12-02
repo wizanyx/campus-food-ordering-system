@@ -1,8 +1,11 @@
-from app import create_app
+"""Run the FastAPI application with uvicorn."""
 
-# Calls the App Factory to create the Flask application instance
-# This 'app' variable is what Gunicorn (and flask run) looks for.
-app = create_app()
+import uvicorn
 
-if __name__ == '__main__':
-    app.run()
+if __name__ == "__main__":
+    uvicorn.run(
+        "app.main:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=True,
+    )

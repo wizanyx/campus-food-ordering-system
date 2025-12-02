@@ -1,6 +1,0 @@
-Flask
-flask-sqlalchemy
-flask-cors
-python-dotenv
-pytest
-gunicorn
