@@ -1,147 +1,394 @@
 # Deployment Guide
 
-This repository includes two recommended deployment flows:
+Complete guide for deploying the Wooster Late Night Food Ordering application.
 
-- Recommended production: Vercel (frontend) + Railway (backend)
-- Self-hosted / single-server: Docker Compose
+## 📋 Table of Contents
 
-This document is a concise, actionable guide for both approaches. Use the "Quick start" at the top for fast setup, and refer to the details below if you need more control.
+- [Deployment Options](#deployment-options)
+- [Method 1: Vercel + Railway (Recommended)](#method-1-vercel--railway-recommended)
+- [Method 2: Docker (Self-hosted)](#method-2-docker-self-hosted)
+- [Environment Variables](#environment-variables)
+- [Custom Domains](#custom-domains)
+- [Monitoring & Logs](#monitoring--logs)
+- [Troubleshooting](#troubleshooting)
 
-## Quick start
+## Deployment Options
 
-- Frontend (Vercel): connect the project, use `frontend` as root, set Vite env vars, deploy.
-- Backend (Railway): connect `backend` as root, add PostgreSQL, set env vars, run migrations.
-- Docker (single server): copy `.env`, then run `make docker-prod-build` and `make docker-prod-up`.
+This project supports two deployment methods:
 
-If you need a one-line checklist before committing:
+| Method | Best For | Difficulty | Cost |
+|--------|----------|------------|------|
+| **Vercel + Railway** | Production, live demos | Easy | Free tier available |
+| **Docker** | Self-hosted, full control | Medium | Server costs |
 
-```bash
-# Frontend on Vercel: set VITE_* vars and deploy `frontend` folder
-# Backend on Railway: set DATABASE_URL and other secrets, deploy `backend` folder
-# Or, to run locally/on a server with Docker: cp .env.example .env && make docker-prod-build && make docker-prod-up
-```
+---
 
-## Method 1 — Vercel (frontend) + Railway (backend) — recommended for production
+## Method 1: Vercel + Railway (Recommended)
+
+Best for production deployment with automatic CI/CD.
 
 ### Prerequisites
 
-- Vercel account (frontend)
-- Railway account (backend)
-- GitHub repository connected to both
+- GitHub repository
+- [Vercel account](https://vercel.com/signup)
+- [Railway account](https://railway.app/)
 
-### Frontend: Vercel
-
-1. On Vercel, import the repository and set the Root Directory to `frontend`.
-2. Build settings (Vite):
-
-```text
-Framework Preset: Vite
-Root Directory: frontend
-Install Command: npm install
-Build Command: npm run build
-Output Directory: dist
+### Architecture
+```
+GitHub Push
+    ↓
+CI Tests Run (GitHub Actions)
+    ↓
+Auto-Deploy:
+├── Frontend → Vercel
+└── Backend → Railway (+ PostgreSQL)
 ```
 
-3. Add environment variables in Vercel (example values):
+---
 
-```text
-VITE_API_URL=https://your-backend.railway.app
-VITE_WS_URL=wss://your-backend.railway.app
+### Frontend Deployment (Vercel)
+
+#### 1. Connect Repository
+
+1. Go to [vercel.com/new](https://vercel.com/new)
+2. Click "Import Git Repository"
+3. Select your GitHub repository
+4. Click "Import"
+
+#### 2. Configure Project
+```
+Framework Preset: Vite
+Root Directory: frontend
+Build Command: npm run build
+Output Directory: dist
+Install Command: npm install
+Node.js Version: 20.x
+```
+
+#### 3. Environment Variables
+
+Add these in Vercel dashboard (Settings → Environment Variables):
+```bash
+VITE_API_URL=https://your-backend.up.railway.app
+VITE_WS_URL=wss://your-backend.up.railway.app
 VITE_APP_NAME=Late Night Food Ordering
 ```
 
-4. Deploy — Vercel will auto-deploy on pushes to `main`.
+**Important:** Add these to **all environments** (Production, Preview, Development)
 
-### Backend: Railway
+#### 4. Deploy
 
-1. In Railway, choose "Deploy from GitHub" and set Root Directory to `backend`.
-2. Configure build & start commands:
+Click "Deploy" - Vercel will:
+- ✅ Install dependencies
+- ✅ Build your application
+- ✅ Deploy to CDN
+- ✅ Provide deployment URL
 
-```text
-Build Command: poetry install --only main
-Start Command: gunicorn app.main:app --workers 4 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT
+#### 5. Automatic Deployments
+
+Vercel automatically deploys:
+- **Production**: On push to `main` branch
+- **Preview**: On pull requests (each PR gets unique URL)
+
+---
+
+### Backend Deployment (Railway)
+
+#### 1. Connect Repository
+
+1. Go to [railway.app/new](https://railway.app/new)
+2. Click "Deploy from GitHub repo"
+3. Select your repository
+4. Click "Deploy Now"
+
+#### 2. Add PostgreSQL Database
+
+1. Click "New" → "Database" → "Add PostgreSQL"
+2. Railway automatically provides `DATABASE_URL`
+
+#### 3. Configure Service
+
+Click on your backend service → Settings:
+```
+Root Directory: backend
+Build Command: (leave empty, Railway auto-detects)
+Start Command: sh -c "alembic upgrade head && gunicorn app.main:app --workers 4 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT"
 ```
 
-3. Add a PostgreSQL service in Railway — Railway will provide a `DATABASE_URL`.
+**The start command:**
+- Runs migrations first
+- Then starts Gunicorn with 4 workers
+- Uses `$PORT` (Railway provides this)
 
-4. Add required environment variables (examples):
+#### 4. Environment Variables
 
-```text
-DATABASE_URL=[Railway-provided URL]
-SECRET_KEY=[random 32+ chars]
-JWT_SECRET_KEY=[random 32+ chars]
-JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
-CORS_ORIGINS=https://your-frontend.vercel.app
-STRIPE_SECRET_KEY=[your stripe key]
-SENDGRID_API_KEY=[your sendgrid key]
-TWILIO_ACCOUNT_SID=[your twilio sid]
-TWILIO_AUTH_TOKEN=[your twilio token]
-```
-
-5. Deploy and run migrations. You can either run migrations manually or include them in the start command:
-
+Add these in Railway dashboard (Variables tab):
 ```bash
-alembic upgrade head && gunicorn app.main:app --workers 4 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT
+# Database (automatically provided)
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+
+# Security (generate random 32-character strings)
+SECRET_KEY=your-random-secret-key-32-chars
+JWT_SECRET_KEY=your-random-jwt-key-32-chars
+JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# CORS (your Vercel frontend URL)
+CORS_ORIGINS=https://your-frontend.vercel.app,https://your-frontend-*.vercel.app
+
+# External Services
+STRIPE_SECRET_KEY=sk_live_your_stripe_key
+SENDGRID_API_KEY=SG.your_sendgrid_key
+SENDGRID_FROM_EMAIL=noreply@yourdomain.com
+TWILIO_ACCOUNT_SID=your_twilio_sid
+TWILIO_AUTH_TOKEN=your_twilio_token
+TWILIO_PHONE_NUMBER=+1234567890
 ```
 
-### Custom domains and monitoring
+**Generating Secure Keys:**
+```bash
+# On macOS/Linux
+openssl rand -hex 32
 
-- Configure domains in Vercel and Railway project settings and update DNS per each provider's instructions.
-- Vercel and Railway both offer logs and basic monitoring in their dashboards.
+# Or in Python
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
 
-## Method 2 — Docker (self-hosted or single server)
+#### 5. Deploy
 
-Use this when you host on a VPS or other single server.
+Railway will:
+- ✅ Auto-detect Python project
+- ✅ Install dependencies with Poetry
+- ✅ Run migrations
+- ✅ Start your application
+- ✅ Provide public URL
+
+#### 6. Health Check
+
+Railway provides a public URL like `https://your-app.up.railway.app`
+
+Test it:
+```bash
+curl https://your-backend.up.railway.app/health
+# Should return: {"status":"healthy"}
+```
+
+---
+
+### Connecting Frontend to Backend
+
+After both are deployed:
+
+1. **Get Railway backend URL** from Railway dashboard
+2. **Update Vercel environment variables:**
+   - Go to Vercel → Settings → Environment Variables
+   - Update `VITE_API_URL` with Railway URL
+   - Click "Save"
+3. **Redeploy frontend:**
+   - Go to Deployments tab
+   - Click "..." on latest deployment
+   - Click "Redeploy"
+
+---
+
+### Custom Domains
+
+#### Vercel Custom Domain
+
+1. Go to Project Settings → Domains
+2. Add your domain (e.g., `food.yourdomain.com`)
+3. Update DNS records as instructed:
+```
+   Type: CNAME
+   Name: food
+   Value: cname.vercel-dns.com
+```
+
+#### Railway Custom Domain
+
+1. Go to Project Settings → Networking → Custom Domains
+2. Add your domain (e.g., `api.yourdomain.com`)
+3. Update DNS records:
+```
+   Type: CNAME
+   Name: api
+   Value: your-app.up.railway.app
+```
+
+4. **Update CORS in Railway:**
+```bash
+   CORS_ORIGINS=https://food.yourdomain.com
+```
+
+5. **Update API URL in Vercel:**
+```bash
+   VITE_API_URL=https://api.yourdomain.com
+```
+
+---
+
+### CI/CD Integration
+
+GitHub Actions automatically:
+- ✅ Runs tests on pull requests
+- ✅ Checks code quality
+- ✅ Blocks merge if tests fail
+
+Vercel and Railway:
+- ✅ Auto-deploy on push to `main`
+- ✅ Create preview deployments for PRs
+- ✅ Run health checks
+- ✅ Auto-rollback on failure
+
+**No manual deployment needed!**
+
+---
+
+## Method 2: Docker (Self-hosted)
+
+Best for full control, resume projects, or local testing.
 
 ### Prerequisites
 
-- Docker and Docker Compose installed on the server
-- Optional: a domain and Nginx/Certbot for SSL
+- Server with Docker installed (VPS, AWS EC2, DigitalOcean, etc.)
+- Domain name (optional but recommended)
+- SSH access to server
 
-### Deploy steps
+---
 
-1. SSH to the server:
+### Server Setup
 
+#### 1. Provision Server
+
+Minimum requirements:
+- **CPU**: 1 vCPU (2+ recommended)
+- **RAM**: 2GB (4GB recommended)
+- **Storage**: 20GB
+- **OS**: Ubuntu 22.04 LTS (recommended)
+
+#### 2. Install Docker
 ```bash
+# SSH into server
 ssh user@your-server.com
+
+# Install Docker
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+sudo usermod -aG docker $USER
+
+# Install Docker Compose
+sudo apt-get update
+sudo apt-get install docker-compose-plugin
+
+# Verify
+docker --version
+docker compose version
 ```
 
-2. Clone the repo and enter it:
+---
 
+### Application Deployment
+
+#### 1. Clone Repository
 ```bash
-git clone https://github.com/your-username/your-repo.git
-cd your-repo
+git clone https://github.com/YOUR_USERNAME/wooster-late-night-food.git
+cd wooster-late-night-food
 ```
 
-3. Prepare environment variables (copy and edit):
-
+#### 2. Configure Environment
 ```bash
+# Create production environment file
 cp .env.example .env
-nano .env  # edit with production values (POSTGRES_PASSWORD, SECRET_KEY, etc.)
+
+# Edit with your production values
+nano .env
 ```
 
-4. Build and start the production services (Make targets provided by this repo):
-
+**`.env` file:**
 ```bash
+# Database
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=your-strong-password-here
+POSTGRES_DB=food_ordering
+
+# Backend Security
+SECRET_KEY=your-random-secret-key-32-chars
+JWT_SECRET_KEY=your-random-jwt-key-32-chars
+JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# CORS (your domain)
+CORS_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
+
+# Frontend Build
+VITE_API_URL=/api
+VITE_WS_URL=/ws
+VITE_APP_NAME=Late Night Food Ordering
+
+# External Services
+STRIPE_SECRET_KEY=sk_live_your_key
+SENDGRID_API_KEY=your_key
+SENDGRID_FROM_EMAIL=noreply@yourdomain.com
+TWILIO_ACCOUNT_SID=your_sid
+TWILIO_AUTH_TOKEN=your_token
+TWILIO_PHONE_NUMBER=+1234567890
+```
+
+#### 3. Build and Start
+```bash
+# Build Docker images
 make docker-prod-build
+
+# Start all services
 make docker-prod-up
-```
 
-5. Check running containers and logs:
-
-```bash
+# Check status
 make docker-prod-ps
+
+# View logs
 make docker-prod-logs
 ```
 
-### Optional: Nginx reverse proxy + Certbot
+Services will be available:
+- **Frontend + Backend**: http://your-server-ip
+- **API docs**: http://your-server-ip/api/docs
 
-Use Nginx in front of your docker-compose stack for SSL termination. Example minimal server block:
+#### 4. Verify Deployment
+```bash
+# Check health
+curl http://localhost/api/health
 
+# Should return: {"status":"healthy"}
+
+# Check containers
+docker ps
+
+# All 3 containers should be running:
+# - food-ordering-frontend
+# - food-ordering-backend
+# - food-ordering-db
+```
+
+---
+
+### SSL Setup (Recommended)
+
+Use Nginx as reverse proxy with Let's Encrypt SSL.
+
+#### 1. Install Nginx
+```bash
+sudo apt-get update
+sudo apt-get install nginx
+```
+
+#### 2. Configure Nginx
+```bash
+sudo nano /etc/nginx/sites-available/food-ordering
+```
+
+Add this configuration:
 ```nginx
 server {
     listen 80;
-    server_name your-domain.com;
+    server_name yourdomain.com www.yourdomain.com;
 
     location / {
         proxy_pass http://localhost:80;
@@ -149,49 +396,271 @@ server {
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
         proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
         proxy_cache_bypass $http_upgrade;
     }
 }
 ```
 
-Then request a certificate with Certbot:
-
+Enable site:
 ```bash
-sudo certbot --nginx -d your-domain.com
+sudo ln -s /etc/nginx/sites-available/food-ordering /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl restart nginx
 ```
 
-To update a running deployment:
-
+#### 3. Install SSL Certificate
 ```bash
-git pull
+# Install Certbot
+sudo apt-get install certbot python3-certbot-nginx
+
+# Get certificate
+sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
+
+# Auto-renewal is set up automatically
+```
+
+Now your app is available at `https://yourdomain.com` with SSL! 🔒
+
+---
+
+### Updating Application
+```bash
+# SSH into server
+ssh user@your-server.com
+cd wooster-late-night-food
+
+# Pull latest changes
+git pull origin main
+
+# Rebuild and restart
 make docker-prod-rebuild
+
+# Check status
+make docker-prod-ps
+make docker-prod-logs
 ```
 
-## Environment variables (reference)
+---
 
-This project expects a small set of environment variables. Keep secrets out of git and set them in your host/provider.
+### Backup Database
+```bash
+# Backup
+docker exec food-ordering-db pg_dump -U postgres food_ordering > backup.sql
 
-- POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB — Postgres credentials (Docker/railway)
-- DATABASE_URL — Full DB URL (Railway)
-- SECRET_KEY — Django/Flask-style app secret (32+ chars)
-- JWT_SECRET_KEY — JWT signing secret (32+ chars)
-- JWT_ACCESS_TOKEN_EXPIRE_MINUTES — token lifetime in minutes
-- CORS_ORIGINS — comma-separated allowed origins (frontend URL)
-- STRIPE_SECRET_KEY, SENDGRID_API_KEY, SENDGRID_FROM_EMAIL — external service secrets
-- TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER — Twilio creds
-- VITE_API_URL, VITE_WS_URL, VITE_APP_NAME — frontend build-time variables
+# Restore
+docker exec -i food-ordering-db psql -U postgres food_ordering < backup.sql
+```
 
-For local development you can copy the included `.env` (or `.env.example`) and fill values.
+---
+
+## Environment Variables Reference
+
+### Backend Variables
+
+| Variable | Description | Required | Example |
+|----------|-------------|----------|---------|
+| `DATABASE_URL` | PostgreSQL connection string | Yes | `postgresql+asyncpg://user:pass@host:5432/db` |
+| `SECRET_KEY` | Application secret key | Yes | Random 32+ chars |
+| `JWT_SECRET_KEY` | JWT signing key | Yes | Random 32+ chars |
+| `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | Token expiration | No | `30` (default) |
+| `CORS_ORIGINS` | Allowed origins (comma-separated) | Yes | `https://app.com` |
+| `STRIPE_SECRET_KEY` | Stripe API key | Yes | `sk_live_...` |
+| `SENDGRID_API_KEY` | SendGrid API key | Yes | `SG....` |
+| `SENDGRID_FROM_EMAIL` | Email sender address | Yes | `noreply@domain.com` |
+| `TWILIO_ACCOUNT_SID` | Twilio account SID | Yes | `AC...` |
+| `TWILIO_AUTH_TOKEN` | Twilio auth token | Yes | `...` |
+| `TWILIO_PHONE_NUMBER` | Twilio phone number | Yes | `+1234567890` |
+
+### Frontend Variables (Build Time)
+
+| Variable | Description | Required | Example |
+|----------|-------------|----------|---------|
+| `VITE_API_URL` | Backend API URL | Yes | `https://api.domain.com` or `/api` |
+| `VITE_WS_URL` | WebSocket URL | Yes | `wss://api.domain.com` or `/ws` |
+| `VITE_APP_NAME` | Application name | No | `Late Night Food Ordering` |
+
+---
+
+## Custom Domains
+
+### Vercel Custom Domain
+
+1. Go to Project Settings → Domains
+2. Add your domain (e.g., `food.yourdomain.com`)
+3. Update DNS records as instructed:
+```
+   Type: CNAME
+   Name: food
+   Value: cname.vercel-dns.com
+```
+
+### Railway Custom Domain
+
+1. Go to Project Settings → Networking → Custom Domains
+2. Add your domain (e.g., `api.yourdomain.com`)
+3. Update DNS records:
+```
+   Type: CNAME
+   Name: api
+   Value: your-app.up.railway.app
+```
+
+4. **Update CORS in Railway:**
+```bash
+   CORS_ORIGINS=https://food.yourdomain.com
+```
+
+5. **Update API URL in Vercel:**
+```bash
+   VITE_API_URL=https://api.yourdomain.com
+```
+
+---
+
+## Monitoring & Logs
+
+### Vercel
+
+- **Logs:** Project → Deployments → Click deployment → Logs
+- **Analytics:** Built-in Web Analytics (free)
+- **Monitoring:** Automatic health checks, error tracking, performance metrics
+
+### Railway
+
+- **Logs:** Project → Service → Logs tab (real-time streaming)
+- **Metrics:** CPU usage, memory usage, network traffic, request volume
+- **Database:** Connection count, query performance, storage usage
+
+### Docker
+```bash
+# View all logs
+make docker-prod-logs
+
+# Follow logs in real-time
+docker-compose -f docker-compose.prod.yml logs -f
+
+# Specific service
+docker-compose -f docker-compose.prod.yml logs backend
+
+# Container stats
+docker stats
+
+# Health status
+make docker-prod-ps
+```
+
+---
 
 ## Troubleshooting
 
-- Frontend build fails: check Vercel build logs and ensure `VITE_*` vars are set in the Vercel project.
-- Backend connection issues: verify `DATABASE_URL` or Docker Postgres credentials and that migrations were applied.
-- Docker containers fail to start: inspect the container logs with `make docker-prod-logs` and confirm `.env` values.
+### Vercel Issues
 
-If something is unclear or errors persist, include the exact log lines when asking for help.
+**Build Fails:**
+- Check build logs in Vercel dashboard
+- Common causes: missing environment variables, TypeScript errors, wrong Node.js version
+- Solution: Add missing env vars, fix errors locally first, set Node.js version in Project Settings
 
-## CI / CD
+**Environment Variables Not Working:**
+- Variables are only available after redeploy
+- After adding/changing vars: Deployments → ... → Redeploy
 
-- This repository has GitHub Actions configured to run tests and checks on PRs.
-- When merged to `main`, Vercel/Railway will perform the configured deployments (if connected).
+**CORS Errors:**
+- Update backend `CORS_ORIGINS` to include Vercel domain
+- Include both `https://your-app.vercel.app` and `https://your-app-*.vercel.app` (for preview deployments)
+
+### Railway Issues
+
+**Database Connection Errors:**
+- Check `DATABASE_URL` format in Railway
+- Should be: `postgresql://user:pass@host:port/db` (NOT `postgresql+asyncpg://...`)
+- Railway provides correct format automatically with `${{Postgres.DATABASE_URL}}`
+
+**Application Crashes on Start:**
+- Check logs in Railway dashboard
+- Common causes: missing environment variables, migration failures, port binding issues
+- Solution: Add all required env vars, ensure start command includes `alembic upgrade head`, use `$PORT` variable
+
+**Out of Memory:**
+- Upgrade Railway plan for more memory
+- Or reduce Gunicorn workers: `--workers 2` (instead of 4)
+
+### Docker Issues
+
+**Containers Won't Start:**
+```bash
+# Check logs
+make docker-prod-logs
+
+# Check container status
+docker ps -a
+
+# Common fixes
+docker system prune -a  # Clean up
+make docker-prod-build  # Rebuild
+make docker-prod-up     # Start
+```
+
+**Database Connection Refused:**
+```bash
+# Check if database is healthy
+docker inspect food-ordering-db
+
+# Check logs
+docker logs food-ordering-db
+
+# Reset database
+make docker-prod-down
+make docker-prod-up
+```
+
+**Port Conflicts:**
+```bash
+# Change ports in docker-compose.prod.yml:
+ports:
+  - "8080:80"  # Change from 80 to 8080
+```
+
+### Migration Issues
+```bash
+# Railway/Docker: Check logs for migration errors
+# Common causes: migration file conflicts, database schema mismatch, missing dependencies
+
+# Check alembic_version table:
+docker exec food-ordering-db psql -U postgres -d food_ordering -c "SELECT * FROM alembic_version;"
+
+# Manually run migrations:
+docker exec food-ordering-backend alembic upgrade head
+```
+
+---
+
+## Additional Resources
+
+- [Vercel Documentation](https://vercel.com/docs)
+- [Railway Documentation](https://docs.railway.app/)
+- [Docker Documentation](https://docs.docker.com/)
+- [Let's Encrypt](https://letsencrypt.org/)
+- [Nginx Configuration](https://nginx.org/en/docs/)
+
+---
+
+## Getting Help
+
+If you encounter issues:
+
+1. Check this guide thoroughly
+2. Search [GitHub Issues](https://github.com/YOUR_USERNAME/wooster-late-night-food/issues)
+3. Check platform status pages:
+   - [Vercel Status](https://www.vercel-status.com/)
+   - [Railway Status](https://status.railway.app/)
+4. Create detailed issue with:
+   - Deployment method
+   - Error messages
+   - Steps to reproduce
+   - Environment details
+
+---
+

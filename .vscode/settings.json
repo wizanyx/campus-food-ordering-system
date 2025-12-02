@@ -171,8 +171,13 @@
     "**/.ruff_cache": true,
     "**/node_modules": true,
     "**/.DS_Store": true,
+    "**/.venv": true,
     "**/dist": true,
-    "**/.vite": true
+    "**/.vite": true,
+    "**/.coverage": true,
+    "**/test-results": true,
+    "**/coverage*": true,
+    "**/htmlcov": true
   },
 
   "search.exclude": {
@@ -187,7 +192,10 @@
     "**/.venv": true,
     "**/dist": true,
     "**/.vite": true,
-    "**/coverage": true
+    "**/.coverage": true,
+    "**/test-results": true,
+    "**/coverage*": true,
+    "**/htmlcov": true
   },
 
   // ============================================================================

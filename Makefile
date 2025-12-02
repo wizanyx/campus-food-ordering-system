@@ -48,7 +48,7 @@ backend-fix:  ## Auto-fix backend linting and formatting issues
 	@cd backend && poetry run ruff format .
 
 backend-clean:  ## Clean cache files (backend)
-	@cd backend && rm -rf .pytest_cache .mypy_cache .ruff_cache htmlcov **/__pycache__ .coverage **/*.pyc
+	@cd backend && rm -rf .pytest_cache .mypy_cache .ruff_cache htmlcov **/__pycache__ .coverage **/*.pyc coverage.xml
 
 backend-run:  ## Run backend development server
 	@cd backend && poetry run python run.py
@@ -126,7 +126,7 @@ frontend-fix:  ## Auto-fix frontend issues
 	@cd frontend && npm run format
 
 frontend-clean:  ## Clean frontend build and cache files
-	@cd frontend && rm -rf dist node_modules/.vite coverage
+	@cd frontend && rm -rf dist node_modules/.vite coverage test-results
 
 frontend-run:  ## Run frontend development server
 	@cd frontend && npm run dev
