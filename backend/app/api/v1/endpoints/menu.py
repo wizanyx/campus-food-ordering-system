@@ -1,48 +1,43 @@
+from typing import List, Any
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
-from app import models, schemas
-from app.db.base import get_db  # Importing the dependency from your base.py
+# We import the "Contract" (Schemas) and the "Table" (Models)
+from app.schemas.menu import MenuItem, MenuItemCreate
+from app.models.menu import MenuItem as MenuItemModel
+from app.db.base import get_db
 
 router = APIRouter()
 
-
-@router.get("/", response_model=list[schemas.menu.MenuItem])
+@router.get("/", response_model=List[MenuItem])
 async def read_menu(
     skip: int = 0,
     limit: int = 100,
     db: AsyncSession = Depends(get_db),
-):
+) -> Any:
     """
-    Retrieve menu items (Async version).
+    Retrieve menu items.
     """
-    # Create the query
-    query = (
-        select(models.menu.MenuItem)
-        .where(models.menu.MenuItem.is_available == True)
-        .offset(skip)
-        .limit(limit)
-    )
-
-    # Execute the query asynchronously
+    # Async Query: select * from menu_items where is_available = true
+    query = select(MenuItemModel).where(MenuItemModel.is_available == True).offset(skip).limit(limit)
     result = await db.execute(query)
 
-    # .scalars().all() extracts the actual list of items
+    # Return the data
     return result.scalars().all()
 
-
-@router.post("/", response_model=schemas.menu.MenuItem)
+@router.post("/", response_model=MenuItem)
 async def create_menu_item(
-    item_in: schemas.menu.MenuItemCreate,
+    item_in: MenuItemCreate,
     db: AsyncSession = Depends(get_db),
-):
+) -> Any:
     """
     Create new menu item.
     """
-    new_item = models.menu.MenuItem(**item_in.dict())
-    db.add(new_item)
-    # Must await the commit
+    # Create the model instance
+    item = MenuItemModel(**item_in.dict())
+
+    db.add(item)
     await db.commit()
-    await db.refresh(new_item)
-    return new_item
+    await db.refresh(item)
+    return item

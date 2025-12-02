@@ -19,5 +19,5 @@ class Order(Base):
     user = relationship("User", backref="orders")
     menu_item = relationship("MenuItem")
 
-    def __repr__(self):
-        return f"<Order {self.id} - {self.status}>"
+    def __repr__(self: "Order") -> str:
+        return f"<Order {self.id} u={self.user_id} i={self.menu_item_id} s={self.status}>"

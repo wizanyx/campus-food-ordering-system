@@ -13,5 +13,5 @@ class MenuItem(Base):
     description: Mapped[str] = mapped_column(String(255), nullable=True)
     is_available: Mapped[bool] = mapped_column(Boolean, default=True)
 
-    def __repr__(self):
-        return f"<MenuItem {self.name}>"
+    def __repr__(self) -> str:
+        return f"<MenuItem(id={self.id}, name={self.name}, price={self.price}, is_available={self.is_available})>"
