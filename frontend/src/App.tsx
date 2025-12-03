@@ -1,22 +1,37 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
-import { queryClient } from "./lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
+import Cart from "@/pages/Cart";
+import Login from "@/pages/Login";
+import Menu from "@/pages/Menu";
+import Profile from "@/pages/Profile";
 
 function App() {
+  // For now, always assume user is logged in
+  // Later: const isLoggedIn = !!localStorage.getItem('access_token');
+  const isLoggedIn = true;
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <div className="min-h-screen bg-gray-50">
-          <div className="container mx-auto px-4 py-8">
-            <h1 className="text-center text-3xl font-bold text-gray-900">
-              Late Night Food Ordering
-            </h1>
-            <p className="mt-4 text-center text-gray-600">
-              Frontend setup complete. Ready for development.
-            </p>
-          </div>
-        </div>
+        <Routes>
+          {/* Redirect root based on login status */}
+          <Route
+            path="/"
+            element={
+              isLoggedIn ? <Navigate to="/menu" replace /> : <Navigate to="/login" replace />
+            }
+          />
+
+          <Route path="/login" element={<Login />} />
+          <Route path="/menu" element={<Menu />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/profile" element={<Profile />} />
+
+          {/* 404 - Redirect to menu */}
+          <Route path="*" element={<Navigate to="/menu" replace />} />
+        </Routes>
       </BrowserRouter>
     </QueryClientProvider>
   );
