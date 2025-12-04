@@ -2,12 +2,11 @@
 
 from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
-if TYPE_CHECKING:
-    from backend.app.schemas.customization import CustomizationGroupResponse
+from app.schemas.customization import CustomizationGroupResponse  # noqa: TC001
+
 
 class MenuCategoryBase(BaseModel):
     """Base menu category schema."""
@@ -37,6 +36,7 @@ class MenuCategoryResponse(MenuCategoryBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+
 
 class MenuItemBase(BaseModel):
     """Base menu item schema."""
@@ -80,3 +80,6 @@ class MenuItemDetailResponse(MenuItemResponse):
     """Schema for menu item with customization groups."""
 
     customization_groups: list["CustomizationGroupResponse"] = []
+
+
+MenuItemDetailResponse.model_rebuild()

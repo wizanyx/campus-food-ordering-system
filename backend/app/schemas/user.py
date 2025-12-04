@@ -65,6 +65,12 @@ class UserResponseBase(UserBase):
     created_at: datetime
     updated_at: datetime
 
+class UserResponse(UserResponseBase):
+    """General user response schema (role not specified)."""
+    role: UserRole
+    college_id_number: str | None = None
+    phone_number: str | None = None
+    notification_preferences: dict[str, bool] | None = None
 
 class StudentResponse(UserResponseBase):
     """Schema for student response (guarantees student-specific fields)."""

@@ -2,14 +2,24 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import auth
+from app.api.v1.endpoints import (
+    auth,
+    categories,
+    favorites,
+    menu_items,
+    operating_hours,
+    orders,
+    users,
+)
 
 api_router = APIRouter()
 
-# Include auth router
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
-
-# TODO: Add other routers
-# api_router.include_router(users.router, prefix="/users", tags=["Users"])
-# api_router.include_router(menu_items.router, prefix="/menu-items", tags=["Menu Items"])
-# api_router.include_router(orders.router, prefix="/orders", tags=["Orders"])
+api_router.include_router(users.router, prefix="/users", tags=["Users"])
+api_router.include_router(categories.router, prefix="/categories", tags=["Categories"])
+api_router.include_router(menu_items.router, prefix="/items", tags=["Menu Items"])
+api_router.include_router(orders.router, prefix="/orders", tags=["Orders"])
+api_router.include_router(favorites.router, prefix="/favorites", tags=["Favorites"])
+api_router.include_router(
+    operating_hours.router, prefix="/operating-hours", tags=["Operating Hours"]
+)

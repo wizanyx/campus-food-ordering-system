@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_active_user, require_admin
+from app.api.deps import require_admin
 from app.db.base import get_db
 from app.models.user import User
 from app.schemas.auth import LoginRequest, Token
@@ -74,15 +74,3 @@ async def create_admin_endpoint(
     Admin only - admins cannot self-register.
     """
     return await create_admin(db, admin_data)
-
-
-# Test Endpoint
-@router.get("/me", response_model=StudentResponse | WorkerResponse | AdminResponse)
-async def get_current_user_endpoint(
-    current_user: Annotated[User, Depends(get_current_active_user)],
-) -> User:
-    """Get current user information.
-
-    Protected endpoint - requires authentication.
-    """
-    return current_user
