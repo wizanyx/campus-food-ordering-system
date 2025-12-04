@@ -51,7 +51,7 @@ class User(Base):
 
     # Student-specific: notification preferences
     notification_preferences: Mapped[dict[str, bool] | None] = mapped_column(
-        JSON, default={"email": True, "sms": False, "push": True}
+        JSON, default={"email": True, "sms": True, "push": True}
     )
 
     # Status
