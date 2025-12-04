@@ -4,7 +4,7 @@ import CustomizeDialog from "@/components/features/menu/CustomizeDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import type { MenuItem as MenuItemType } from "@/types/menu.types";
-//import "@/css/MenuItem.css";
+import "@/css/MenuItem.css";
 
 interface MenuItemProps {
   item: MenuItemType;

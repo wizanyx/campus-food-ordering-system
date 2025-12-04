@@ -6,8 +6,8 @@ import NavBar from "@/components/layout/NavBar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import "../css/Cart.css";
 import { useCartStore } from "@/stores/cartStore";
+import "@/css/Cart.css";
 
 export default function Cart() {
   const { items, removeItem, updateQuantity, clearCart, getTotalPrice } = useCartStore();

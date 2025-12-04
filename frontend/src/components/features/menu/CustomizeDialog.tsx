@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import "@/css/CustomizeDialog.css";
 import { useCartStore } from "@/stores/cartStore";
 import type { CartItemCustomization } from "@/types/cart.types";
 import type { MenuItem } from "@/types/menu.types";
@@ -104,46 +105,66 @@ export default function CustomizeDialog({ item, onClose }: CustomizeDialogProps)
   };
 
   return (
-    <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="text-2xl">{item.name}</DialogTitle>
-          <DialogDescription>
+    <Dialog open={true} onOpenChange={onClose} modal>
+      <DialogContent
+        className="dialog-content fixed top-[10%] left-[10%] max-h-[90vh] max-w-2xl translate-x-[-10%] translate-y-[-10%]"
+        style={{
+          position: "fixed",
+          top: "20%",
+          left: "20%",
+          transform: "translate(-20%, -20%)",
+          margin: 0,
+          zIndex: 99999,
+        }}
+      >
+        <DialogHeader className="dialog-header">
+          <DialogTitle className="dialog-title text-2xl">{item.name}</DialogTitle>
+          <DialogDescription className="dialog-description">
             {item.description}
-            <span className="mt-2 block text-xl font-bold text-orange-600">
+            <span className="dialog-price mt-2 block text-xl font-bold text-orange-600">
               ${item.price.toFixed(2)}
             </span>
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[50vh] pr-4">
-          <div className="space-y-6">
+        <ScrollArea className="scroll-area max-h-[50vh] pr-4">
+          <div className="options-container space-y-6">
             {item.options.map((option) => (
-              <div key={option.id}>
-                <Label className="text-base font-semibold">
+              <div key={option.id} className="option-group">
+                <Label className="option-label text-base font-semibold">
                   {option.name}
-                  {option.required && <span className="text-destructive ml-1">*</span>}
+                  {option.required && (
+                    <span className="option-required text-destructive ml-1">*</span>
+                  )}
                 </Label>
 
                 <div className="mt-3 space-y-2">
                   {option.type === "radio" ? (
                     <RadioGroup
+                      className="radio-group"
                       value={selections[option.id]?.[0] || ""}
                       onValueChange={(value) => handleSelection(option.id, value, true)}
                     >
                       {option.choices.map((choice) => (
                         <div
                           key={choice.id}
-                          className="hover:bg-muted flex items-center justify-between rounded-lg p-3"
+                          className="choice-item hover:bg-muted flex items-center justify-between rounded-lg p-3"
                         >
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value={choice.id} id={`${option.id}-${choice.id}`} />
-                            <Label htmlFor={`${option.id}-${choice.id}`} className="cursor-pointer">
+                          <div className="choice-left flex items-center space-x-2">
+                            <RadioGroupItem
+                              className="radio-item"
+                              value={choice.id}
+                              id={`${option.id}-${choice.id}`}
+                            />
+                            <Label
+                              htmlFor={`${option.id}-${choice.id}`}
+                              className="choice-label cursor-pointer"
+                            >
                               {choice.label}
                             </Label>
                           </div>
                           {choice.price && (
-                            <span className="text-muted-foreground font-medium">
+                            <span className="choice-price text-muted-foreground font-medium">
                               +${choice.price.toFixed(2)}
                             </span>
                           )}
@@ -155,20 +176,24 @@ export default function CustomizeDialog({ item, onClose }: CustomizeDialogProps)
                       {option.choices.map((choice) => (
                         <div
                           key={choice.id}
-                          className="hover:bg-muted flex items-center justify-between rounded-lg p-3"
+                          className="choice-item hover:bg-muted flex items-center justify-between rounded-lg p-3"
                         >
-                          <div className="flex items-center space-x-2">
+                          <div className="choice-left flex items-center space-x-2">
                             <Checkbox
+                              className="checkbox"
                               id={`${option.id}-${choice.id}`}
                               checked={isSelected(option.id, choice.id)}
                               onCheckedChange={() => handleSelection(option.id, choice.id, false)}
                             />
-                            <Label htmlFor={`${option.id}-${choice.id}`} className="cursor-pointer">
+                            <Label
+                              htmlFor={`${option.id}-${choice.id}`}
+                              className="choice-label cursor-pointer"
+                            >
                               {choice.label}
                             </Label>
                           </div>
                           {choice.price && (
-                            <span className="text-muted-foreground font-medium">
+                            <span className="choice-price text-muted-foreground font-medium">
                               +${choice.price.toFixed(2)}
                             </span>
                           )}
@@ -178,23 +203,31 @@ export default function CustomizeDialog({ item, onClose }: CustomizeDialogProps)
                   )}
                 </div>
 
-                <Separator className="mt-4" />
+                <Separator className="separator mt-4" />
               </div>
             ))}
 
             {/* Quantity */}
-            <div className="flex items-center justify-between pt-2">
-              <Label className="text-base font-semibold">Quantity</Label>
-              <div className="flex items-center gap-3">
+            <div className="quantity-section flex items-center justify-between pt-2">
+              <Label className="option-label text-base font-semibold">Quantity</Label>
+              <div className="quantity-controls flex items-center gap-3">
                 <Button
+                  className="quantity-button"
                   variant="outline"
                   size="icon"
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
                 >
                   <Minus className="h-4 w-4" />
                 </Button>
-                <span className="min-w-8 text-center text-xl font-bold">{quantity}</span>
-                <Button variant="outline" size="icon" onClick={() => setQuantity(quantity + 1)}>
+                <span className="quantity-value min-w-8 text-center text-xl font-bold">
+                  {quantity}
+                </span>
+                <Button
+                  className="quantity-button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setQuantity(quantity + 1)}
+                >
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
@@ -202,10 +235,10 @@ export default function CustomizeDialog({ item, onClose }: CustomizeDialogProps)
           </div>
         </ScrollArea>
 
-        <DialogFooter>
+        <DialogFooter className="dialog-footer">
           <Button
             onClick={handleAddToCart}
-            className="w-full bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700"
+            className="add-to-cart-btn w-full bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700"
             size="lg"
           >
             Add to Cart - ${calculateTotalPrice().toFixed(2)}
