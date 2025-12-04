@@ -44,6 +44,4 @@ async def get_db() -> AsyncGenerator[AsyncSession]:
 
 
 # Import all models here so Alembic can detect them
-from app.models.menu import MenuItem  # noqa: F401, E402
-from app.models.order import Order  # noqa: F401, E402
-from app.models.user import User  # noqa: F401, E402
+from app.models import *  # noqa: E402, F401, F403
