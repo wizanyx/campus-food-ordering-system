@@ -23,3 +23,10 @@ api_router.include_router(favorites.router, prefix="/favorites", tags=["Favorite
 api_router.include_router(
     operating_hours.router, prefix="/operating-hours", tags=["Operating Hours"]
 )
+
+
+# Health check endpoint
+@api_router.get("/health", tags=["Health"])
+async def health_check() -> dict[str, str]:
+    """Health check endpoint."""
+    return {"status": "healthy"}

@@ -25,13 +25,6 @@ app.add_middleware(
 )
 
 
-# Health check endpoint
-@app.get("/health", tags=["Health"])
-async def health_check() -> dict[str, str]:
-    """Health check endpoint."""
-    return {"status": "healthy"}
-
-
 # Include API router
 app.include_router(api_router, prefix="/api/v1")
 

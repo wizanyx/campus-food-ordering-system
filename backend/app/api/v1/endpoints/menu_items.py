@@ -129,6 +129,7 @@ async def delete_menu_item(
     await db.delete(item)
     await db.commit()
 
+
 @router.get("/category/{category_id}", response_model=list[MenuItemResponse])
 async def list_menu_items_by_category(
     category_id: int,

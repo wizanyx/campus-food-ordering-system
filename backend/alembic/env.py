@@ -1,6 +1,7 @@
 """Alembic environment configuration."""
 
 import asyncio
+import contextlib
 import sys
 from logging.config import fileConfig
 
@@ -88,17 +89,16 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
-    """Run migrations in 'online' mode."""
     # On Windows, the default ProactorEventLoop is not compatible with
     # psycopg's async mode. Use the selector event loop policy so psycopg
     # can operate in async mode (required on Windows).
     if sys.platform.startswith("win"):
-        try:
-            asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-        except AttributeError:
-            # Older Python versions may not expose WindowsSelectorEventLoopPolicy
-            # (very uncommon), in which case we let asyncio.run proceed and
-            # surface the original error.
+        # Use contextlib.suppress to concisely ignore AttributeError if the
+        # WindowsSelectorEventLoopPolicy is not available on this Python build.
+        with contextlib.suppress(AttributeError):
+            policy_cls = getattr(asyncio, "WindowsSelectorEventLoopPolicy", None)
+            if policy_cls is not None:
+                asyncio.set_event_loop_policy(policy_cls())
             pass
 
     asyncio.run(run_async_migrations())
