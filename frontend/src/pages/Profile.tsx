@@ -1,75 +1,78 @@
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, Phone, User } from "lucide-react";
 
 import NavBar from "@/components/layout/NavBar";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import "@/css/Profile.css";
 
 export default function Profile() {
   return (
     <>
       <NavBar />
-      <div className="bg-background min-h-screen py-8">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <Card>
+      <div className="profile-container">
+        <div className="profile-wrapper">
+          <Card className="profile-card">
             {/* Header with Gradient */}
-            <CardHeader className="bg-linear-to-r from-orange-500 to-red-600 pb-12 text-center text-white">
-              <div className="mb-4 flex justify-center">
-                <Avatar className="h-24 w-24 border-4 border-white">
-                  <AvatarFallback className="bg-white text-3xl font-bold text-orange-600">
-                    JD
-                  </AvatarFallback>
-                </Avatar>
+            <CardHeader className="profile-header">
+              <div className="profile-picture-wrapper">
+                <div className="profile-picture-container">
+                  <Avatar className="profile-picture">
+                    <AvatarFallback className="profile-avatar-fallback">
+                      <User className="profile-icon" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="status-indicator"></div>
+                </div>
               </div>
-              <CardTitle className="mb-2 text-3xl">John Doe</CardTitle>
-              <CardDescription className="text-orange-100">Food Lover</CardDescription>
+              <CardTitle className="profile-name">John Doe</CardTitle>
+              <CardDescription className="profile-role">Food Lover</CardDescription>
             </CardHeader>
 
-            <CardContent className="p-8">
-              <h2 className="mb-6 text-2xl font-bold">Profile Information</h2>
+            <CardContent className="profile-content">
+              <h2 className="profile-section-title">Profile Information</h2>
 
-              <div className="space-y-4">
-                <Card>
-                  <CardContent className="flex items-center gap-4 p-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-orange-100">
-                      <Mail className="h-6 w-6 text-orange-600" />
+              <div className="contact-info">
+                <Card className="contact-card">
+                  <CardContent className="contact-item">
+                    <div className="icon-wrapper email-icon">
+                      <Mail className="icon" />
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-sm">Email</p>
-                      <p className="font-semibold">john.doe@example.com</p>
+                      <p className="contact-label">Email</p>
+                      <p className="contact-value">john.doe@example.com</p>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card>
-                  <CardContent className="flex items-center gap-4 p-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-orange-100">
-                      <Phone className="h-6 w-6 text-orange-600" />
+                <Card className="contact-card">
+                  <CardContent className="contact-item">
+                    <div className="icon-wrapper phone-icon">
+                      <Phone className="icon" />
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-sm">Phone</p>
-                      <p className="font-semibold">(555) 123-4567</p>
+                      <p className="contact-label">Phone</p>
+                      <p className="contact-value">(555) 123-4567</p>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card>
-                  <CardContent className="flex items-center gap-4 p-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-orange-100">
-                      <MapPin className="h-6 w-6 text-orange-600" />
+                <Card className="contact-card">
+                  <CardContent className="contact-item">
+                    <div className="icon-wrapper address-icon">
+                      <MapPin className="icon" />
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-sm">Address</p>
-                      <p className="font-semibold">123 Main St, City, State 12345</p>
+                      <p className="contact-label">Address</p>
+                      <p className="contact-value">123 Main St, City, State 12345</p>
                     </div>
                   </CardContent>
                 </Card>
               </div>
 
-              <Card className="mt-8 border-orange-200 bg-orange-50">
-                <CardContent className="p-6 text-center">
-                  <p className="text-muted-foreground">Profile page is under construction 🚧</p>
-                  <p className="text-muted-foreground mt-2 text-sm">More features coming soon!</p>
+              <Card className="construction-notice">
+                <CardContent className="construction-content">
+                  <p className="construction-text">Profile page is under construction 🚧</p>
+                  <p className="construction-subtext">More features coming soon!</p>
                 </CardContent>
               </Card>
             </CardContent>

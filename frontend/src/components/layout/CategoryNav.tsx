@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import "@/css/CategoryNav.css";
 import type { Category } from "@/types/menu.types";
 
 interface CategoryNavProps {
@@ -14,18 +14,14 @@ export default function CategoryNav({
   onCategoryChange,
 }: CategoryNavProps) {
   return (
-    <div className="sticky top-16 z-40 border-b bg-white">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2 overflow-x-auto py-3">
+    <nav className="category-navbar">
+      <div className="category-container">
+        <div className="category-buttons">
           {/* All Category */}
           <Button
             onClick={() => onCategoryChange("all")}
             variant={activeCategory === "all" ? "default" : "outline"}
-            className={cn(
-              "whitespace-nowrap",
-              activeCategory === "all" &&
-                "bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700",
-            )}
+            className={`category-btn ${activeCategory === "all" ? "active" : ""}`}
           >
             All Items
           </Button>
@@ -36,17 +32,13 @@ export default function CategoryNav({
               key={category.id}
               onClick={() => onCategoryChange(category.id)}
               variant={activeCategory === category.id ? "default" : "outline"}
-              className={cn(
-                "whitespace-nowrap",
-                activeCategory === category.id &&
-                  "bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700",
-              )}
+              className={`category-btn ${activeCategory === category.id ? "active" : ""}`}
             >
               {category.displayName}
             </Button>
           ))}
         </div>
       </div>
-    </div>
+    </nav>
   );
 }

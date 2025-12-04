@@ -6,6 +6,7 @@ import NavBar from "@/components/layout/NavBar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import "../css/Cart.css";
 import { useCartStore } from "@/stores/cartStore";
 
 export default function Cart() {
@@ -19,18 +20,12 @@ export default function Cart() {
     return (
       <>
         <NavBar />
-        <div className="bg-background flex min-h-screen items-center justify-center p-4">
-          <div className="text-center">
-            <ShoppingBag className="text-muted-foreground mx-auto mb-6 h-24 w-24" />
-            <h1 className="mb-4 text-4xl font-bold">Your Cart is Empty</h1>
-            <p className="text-muted-foreground mb-8 text-lg">
-              Add some delicious items to get started!
-            </p>
-            <Button
-              asChild
-              size="lg"
-              className="bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700"
-            >
+        <div className="cart-empty-container">
+          <div className="cart-empty-content">
+            <ShoppingBag className="empty-cart-icon" />
+            <h1 className="empty-cart-title">Your Cart is Empty</h1>
+            <p className="empty-cart-description">Add some delicious items to get started!</p>
+            <Button asChild size="lg" className="browse-menu-btn">
               <Link to="/menu">Browse Menu</Link>
             </Button>
           </div>
@@ -47,25 +42,25 @@ export default function Cart() {
   return (
     <>
       <NavBar />
-      <div className="bg-background min-h-screen py-8">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div className="cart-container">
+        <div className="cart-wrapper">
           {/* Header */}
-          <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h1 className="mb-2 text-4xl font-bold">Your Cart</h1>
-              <p className="text-muted-foreground">
+          <div className="cart-header">
+            <div className="cart-header-info">
+              <h1 className="cart-title">Your Cart</h1>
+              <p className="cart-item-count">
                 {items.length} item{items.length !== 1 ? "s" : ""} in cart
               </p>
             </div>
-            <Button variant="destructive" onClick={clearCart}>
-              <Trash2 className="mr-2 h-4 w-4" />
+            <Button variant="destructive" onClick={clearCart} className="clear-cart-btn">
+              <Trash2 className="clear-cart-icon" />
               Clear Cart
             </Button>
           </div>
 
-          <div className="grid gap-8 lg:grid-cols-3">
+          <div className="cart-content-grid">
             {/* Cart Items */}
-            <div className="space-y-4 lg:col-span-2">
+            <div className="cart-items-section">
               {items.map((item) => (
                 <CartItem
                   key={item.id}
@@ -77,43 +72,39 @@ export default function Cart() {
             </div>
 
             {/* Order Summary */}
-            <div className="lg:col-span-1">
-              <Card className="sticky top-24">
-                <CardHeader>
-                  <CardTitle className="text-2xl">Order Summary</CardTitle>
+            <div className="order-summary-section">
+              <Card className="order-summary-card">
+                <CardHeader className="order-summary-header">
+                  <CardTitle className="order-summary-title">Order Summary</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="text-muted-foreground flex justify-between">
-                      <span>Subtotal</span>
-                      <span className="font-semibold">${subtotal.toFixed(2)}</span>
+                <CardContent className="order-summary-content">
+                  <div className="summary-details">
+                    <div className="summary-row">
+                      <span className="summary-label">Subtotal</span>
+                      <span className="summary-value">${subtotal.toFixed(2)}</span>
                     </div>
-                    <div className="text-muted-foreground flex justify-between">
-                      <span>Tax (8%)</span>
-                      <span className="font-semibold">${tax.toFixed(2)}</span>
+                    <div className="summary-row">
+                      <span className="summary-label">Tax (8%)</span>
+                      <span className="summary-value">${tax.toFixed(2)}</span>
                     </div>
-                    <div className="text-muted-foreground flex justify-between">
-                      <span>Delivery Fee</span>
-                      <span className="font-semibold">${deliveryFee.toFixed(2)}</span>
+                    <div className="summary-row">
+                      <span className="summary-label">Delivery Fee</span>
+                      <span className="summary-value">${deliveryFee.toFixed(2)}</span>
                     </div>
                   </div>
 
-                  <Separator />
+                  <Separator className="summary-separator" />
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-xl font-bold">Total</span>
-                    <span className="text-2xl font-bold text-orange-600">${total.toFixed(2)}</span>
+                  <div className="summary-total-row">
+                    <span className="summary-total-label">Total</span>
+                    <span className="summary-total-value">${total.toFixed(2)}</span>
                   </div>
 
-                  <Button
-                    onClick={handlePayment}
-                    className="w-full bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700"
-                    size="lg"
-                  >
+                  <Button onClick={handlePayment} className="payment-btn" size="lg">
                     Proceed to Payment
                   </Button>
 
-                  <Button variant="ghost" className="w-full" asChild>
+                  <Button variant="ghost" className="continue-shopping-btn" asChild>
                     <Link to="/menu">← Continue Shopping</Link>
                   </Button>
                 </CardContent>

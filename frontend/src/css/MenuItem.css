@@ -1,0 +1,62 @@
+/* MenuItem.css */
+.card-container {
+  overflow-hidden;
+  transition: all 0.3s;
+}
+
+.card-container:hover {
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.card-header img {
+  transition: transform 0.3s;
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+
+.card-header img:hover {
+  transform: scale(1.1);
+}
+
+.card-content h3 {
+  margin-bottom: 0.25rem;
+  font-size: 1.125rem;
+  font-weight: bold;
+}
+
+.card-content p {
+  color: #6b7280;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  line-clamp: 2;
+}
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem 1rem 0;
+}
+
+.card-footer .price {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #f97316; /* Orange color */
+}
+
+.card-footer .add-to-cart-button {
+  background: linear-gradient(to right, #fb923c, #f87171);
+  transition: background 0.3s ease;
+}
+
+.card-footer .add-to-cart-button:hover {
+  background: linear-gradient(to right, #f97316, #f87171);
+}
+
+.card-footer .add-to-cart-button:focus {
+  outline: none;
+}
+
+.card-footer .add-to-cart-button:active {
+  background: linear-gradient(to right, #ea580c, #ef4444);
+}

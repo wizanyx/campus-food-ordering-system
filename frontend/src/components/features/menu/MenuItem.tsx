@@ -4,6 +4,7 @@ import CustomizeDialog from "@/components/features/menu/CustomizeDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import type { MenuItem as MenuItemType } from "@/types/menu.types";
+//import "@/css/MenuItem.css";
 
 interface MenuItemProps {
   item: MenuItemType;
@@ -14,8 +15,8 @@ export default function MenuItem({ item }: MenuItemProps) {
 
   return (
     <>
-      <Card className="group overflow-hidden transition-all duration-300 hover:shadow-lg">
-        <CardHeader className="p-0">
+      <Card className="card-container group overflow-hidden">
+        <CardHeader className="card-header p-0">
           <div className="bg-muted h-48 overflow-hidden">
             <img
               src={
@@ -28,17 +29,14 @@ export default function MenuItem({ item }: MenuItemProps) {
           </div>
         </CardHeader>
 
-        <CardContent className="p-4">
+        <CardContent className="card-content p-4">
           <h3 className="mb-1 line-clamp-1 text-lg font-bold">{item.name}</h3>
           <p className="text-muted-foreground mb-3 line-clamp-2 text-sm">{item.description}</p>
         </CardContent>
 
-        <CardFooter className="flex items-center justify-between p-4 pt-0">
-          <span className="text-2xl font-bold text-orange-600">${item.price.toFixed(2)}</span>
-          <Button
-            onClick={() => setShowDialog(true)}
-            className="bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700"
-          >
+        <CardFooter className="card-footer flex items-center justify-between p-4 pt-0">
+          <span className="price text-2xl font-bold text-orange-600">${item.price.toFixed(2)}</span>
+          <Button onClick={() => setShowDialog(true)} className="add-to-cart-button">
             Add to Cart
           </Button>
         </CardFooter>
