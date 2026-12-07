@@ -1,3 +1,5 @@
+name: lastbite-prod
+
 services:
   # Backend API
   backend:
