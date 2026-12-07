@@ -204,7 +204,7 @@ curl http://localhost:8000/api/v1/users/me \
 ```python
 class User(Base):
     __tablename__ = "users"
-    
+
     id: int (PK)
     email: str (unique, indexed)
     username: str (unique, indexed)
@@ -306,14 +306,14 @@ async def create_user(
     user_in: UserCreate
 ) -> User:
     """Create a new user.
-    
+
     Args:
         db: Database session
         user_in: User creation data
-        
+
     Returns:
         Created user instance
-        
+
     Raises:
         ValueError: If email already exists
     """

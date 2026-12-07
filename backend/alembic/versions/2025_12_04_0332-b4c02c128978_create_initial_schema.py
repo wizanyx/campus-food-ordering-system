@@ -1,7 +1,7 @@
 """Create initial schema
 
 Revision ID: b4c02c128978
-Revises: 
+Revises:
 Create Date: 2025-12-04 03:32:04.764004+00:00
 
 """

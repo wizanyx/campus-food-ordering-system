@@ -308,7 +308,7 @@ test('renders button with text', () => {
 test('calls onClick when clicked', async () => {
   const handleClick = vi.fn()
   render(<Button onClick={handleClick}>Click</Button>)
-  
+
   await userEvent.click(screen.getByRole('button'))
   expect(handleClick).toHaveBeenCalledTimes(1)
 })
@@ -322,25 +322,25 @@ import { test, expect } from '@playwright/test'
 test('user can place order', async ({ page }) => {
   // Navigate to app
   await page.goto('http://localhost:5173')
-  
+
   // Login
   await page.click('text=Login')
   await page.fill('input[name="email"]', 'test@example.com')
   await page.fill('input[name="password"]', 'password123')
   await page.click('button:has-text("Sign In")')
-  
+
   // Browse menu
   await page.click('text=Menu')
   await page.click('text=Pizza')
-  
+
   // Add to cart
   await page.click('button:has-text("Add to Cart")')
-  
+
   // Checkout
   await page.click('text=Cart')
   await page.fill('input[name="notes"]', 'Extra cheese')
   await page.click('button:has-text("Place Order")')
-  
+
   // Verify success
   await expect(page.locator('text=Order placed successfully!')).toBeVisible()
 })
@@ -438,10 +438,10 @@ function LoginForm() {
     <form onSubmit={handleSubmit(onSubmit)}>
       <input {...register('email')} placeholder="Email" />
       {errors.email && <span>{errors.email.message}</span>}
-      
+
       <input {...register('password')} type="password" placeholder="Password" />
       {errors.password && <span>{errors.password.message}</span>}
-      
+
       <button type="submit">Login</button>
     </form>
   )
