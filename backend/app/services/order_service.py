@@ -1,7 +1,6 @@
 """Order service - pricing, validation and status transitions."""
 
 from collections import Counter
-from datetime import datetime
 from decimal import Decimal
 
 from fastapi import HTTPException, status
@@ -9,6 +8,7 @@ from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.db.types import utcnow
 from app.models.customization import ItemCustomizationGroup
 from app.models.menu import MenuItem
 from app.models.order import (
@@ -159,7 +159,7 @@ async def update_status(db: AsyncSession, order: Order, new_status: OrderStatus)
             detail=f"Cannot change order from '{current.value}' to '{new_status.value}'",
         )
 
-    now = datetime.utcnow()
+    now = utcnow()
     order.status = new_status
     if new_status == OrderStatus.READY:
         order.ready_at = now

@@ -5,12 +5,12 @@ When `STRIPE_SECRET_KEY` is set, card orders are paid through a Stripe Checkout 
 simulated and marked as paid immediately, so the whole flow works with no accounts.
 """
 
-from datetime import datetime
 from typing import Any
 
 from fastapi import HTTPException, status
 
 from app.core.config import settings
+from app.db.types import utcnow
 from app.models.order import Order, PaymentStatus
 
 
@@ -20,7 +20,7 @@ def stripe_enabled() -> bool:
 
 def mark_paid(order: Order) -> None:
     order.payment_status = PaymentStatus.PAID
-    order.paid_at = datetime.utcnow()
+    order.paid_at = utcnow()
 
 
 def create_checkout_session(order: Order) -> str:

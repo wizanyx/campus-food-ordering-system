@@ -1,5 +1,6 @@
 """Shared column types."""
 
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
@@ -24,3 +25,8 @@ def str_enum(enum_cls: type[Enum], length: int = 20) -> SAEnum:
         values_callable=values,
         validate_strings=True,
     )
+
+
+def utcnow() -> datetime:
+    """Current UTC time as a naive datetime (columns are TIMESTAMP WITHOUT TIME ZONE)."""
+    return datetime.now(UTC).replace(tzinfo=None)

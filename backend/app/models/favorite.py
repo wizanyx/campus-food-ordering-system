@@ -7,6 +7,7 @@ from sqlalchemy import DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.types import utcnow
 
 if TYPE_CHECKING:
     from app.models.menu import MenuItem
@@ -25,7 +26,7 @@ class UserFavoriteItem(Base):
         ForeignKey("menu_items.id"), nullable=False, index=True
     )
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
     # Relationships
     user: Mapped["User"] = relationship("User", back_populates="favorite_items")
