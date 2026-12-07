@@ -9,7 +9,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     POETRY_HOME="/opt/poetry" \
-    POETRY_VERSION=2.2.1 \
+    POETRY_VERSION=2.5.1 \
     POETRY_NO_INTERACTION=1 \
     POETRY_VIRTUALENVS_CREATE=false
 
@@ -57,9 +57,11 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health').read()" || exit 1
 
-# Run with Gunicorn
+# Run with Gunicorn. One worker: WebSocket connections are tracked in process memory, so
+# every client must be on the same process to receive order events (scale out with a
+# shared pub/sub such as Redis before adding workers).
 CMD ["sh", "-c", "alembic upgrade head && exec gunicorn app.main:app \
-    --workers 4 \
+    --workers 1 \
     --worker-class uvicorn.workers.UvicornWorker \
     --bind 0.0.0.0:8000 \
     --timeout 120 \
