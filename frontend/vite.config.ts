@@ -50,7 +50,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    setupFiles: "./tests/setup.ts",
+    setupFiles: "./src/test/setup.ts",
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html", "lcov"],
@@ -60,6 +60,8 @@ export default defineConfig({
         "src/**/*.spec.{ts,tsx}",
         "src/vite-env.d.ts",
         "src/main.tsx",
+        "src/test/**",
+        "src/components/ui/**",
       ],
     },
     include: ["src/**/*.test.{ts,tsx}", "src/**/*.spec.{ts,tsx}"],

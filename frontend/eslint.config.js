@@ -97,7 +97,12 @@ export default defineConfig([
 
   // Test file specific configuration
   {
-    files: ["**/*.test.{js,jsx,ts,tsx}", "**/*.spec.{js,jsx,ts,tsx}", "tests/**/*.{js,jsx,ts,tsx}"],
+    files: [
+      "**/*.test.{js,jsx,ts,tsx}",
+      "**/*.spec.{js,jsx,ts,tsx}",
+      "tests/**/*.{js,jsx,ts,tsx}",
+      "src/test/**/*.{ts,tsx}",
+    ],
     extends: [testingLibrary.configs["flat/react"], jsdom.configs["flat/recommended"]],
     rules: {
       // Testing Library
@@ -114,6 +119,9 @@ export default defineConfig([
 
       // Allow any in tests for mocks
       "@typescript-eslint/no-explicit-any": "off",
+
+      // Test helpers export components and functions side by side
+      "react-refresh/only-export-components": "off",
     },
   },
 
