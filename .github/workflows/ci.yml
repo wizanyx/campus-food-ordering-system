@@ -50,7 +50,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install Poetry
-        run: pipx install poetry
+        run: pipx install poetry==2.5.1
 
       - name: Cache virtualenv
         uses: actions/cache@v4
@@ -150,7 +150,7 @@ jobs:
       - name: Install backend
         working-directory: backend
         run: |
-          pipx install poetry
+          pipx install poetry==2.5.1
           poetry install --only main
           poetry run alembic upgrade head
           poetry run python -m app.scripts.seed
