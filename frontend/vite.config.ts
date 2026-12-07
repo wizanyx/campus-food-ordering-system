@@ -13,12 +13,36 @@ export default defineConfig({
     },
   },
 
+  build: {
+    rollupOptions: {
+      output: {
+        // Long-lived vendor chunks that change far less often than app code
+        manualChunks: {
+          react: ["react", "react-dom", "react-router-dom"],
+          data: ["@tanstack/react-query", "axios", "zustand"],
+          forms: ["react-hook-form", "@hookform/resolvers", "zod"],
+          ui: [
+            "@radix-ui/react-checkbox",
+            "@radix-ui/react-dialog",
+            "@radix-ui/react-label",
+            "@radix-ui/react-radio-group",
+            "lucide-react",
+          ],
+        },
+      },
+    },
+  },
+
   server: {
     port: 5173,
     proxy: {
       "/api": {
         target: "http://localhost:8000",
         changeOrigin: true,
+      },
+      "/ws": {
+        target: "ws://localhost:8000",
+        ws: true,
       },
     },
   },
