@@ -103,6 +103,8 @@ export default defineConfig([
       "tests/**/*.{js,jsx,ts,tsx}",
       "src/test/**/*.{ts,tsx}",
     ],
+    // Playwright specs are not Testing Library tests
+    ignores: ["tests/e2e/**"],
     extends: [testingLibrary.configs["flat/react"], jsdom.configs["flat/recommended"]],
     rules: {
       // Testing Library
