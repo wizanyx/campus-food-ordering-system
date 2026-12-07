@@ -33,7 +33,11 @@ class Settings(BaseSettings):
         """Parse CORS origins from comma-separated string."""
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",")]
 
-    # External Services
+    # Public URL of the frontend (used for Stripe Checkout redirects)
+    FRONTEND_URL: str = "http://localhost:5173"
+
+    # External Services - all optional. Leave blank to run without them:
+    # card payments are simulated and notifications are written to the log.
     STRIPE_SECRET_KEY: str = ""
     SENDGRID_API_KEY: str = ""
     SENDGRID_FROM_EMAIL: str = "noreply@example.com"
@@ -44,6 +48,8 @@ class Settings(BaseSettings):
     # Application
     APP_NAME: str = "Late Night Food Ordering"
     DEBUG: bool = True
+    SQL_ECHO: bool = False
+    LOG_LEVEL: str = "INFO"
     ENVIRONMENT: str = "development"
 
 
