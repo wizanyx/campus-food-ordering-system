@@ -114,7 +114,8 @@ jobs:
 
   e2e:
     name: End-to-end (Playwright)
-    runs-on: ubuntu-latest
+    # Pinned: the installed Playwright release has no browser builds for newer Ubuntu images
+    runs-on: ubuntu-24.04
     needs: [backend, frontend]
 
     services:
