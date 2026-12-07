@@ -106,11 +106,14 @@ db-reset:  ## Reset database (WARNING: deletes all data)
 frontend-install:  ## Install all frontend dependencies
 	@cd frontend && npm ci
 
-frontend-test:  ## Run frontend tests
+frontend-test:  ## Run frontend tests once
+	@cd frontend && npx vitest run
+
+frontend-test-watch:  ## Run frontend tests in watch mode
 	@cd frontend && npm run test
 
 frontend-test-cov:  ## Run frontend tests with coverage
-	@cd frontend && npm run test:coverage
+	@cd frontend && npx vitest run --coverage
 
 frontend-test-e2e:  ## Run E2E tests
 	@cd frontend && npm run test:e2e
@@ -125,7 +128,7 @@ frontend-check:  ## Run all frontend checks
 	@cd frontend && npm run lint
 	@cd frontend && npm run format:check
 	@cd frontend && npm run type-check
-	@cd frontend && npm run test
+	@cd frontend && npx vitest run
 
 frontend-fix:  ## Auto-fix frontend issues
 	@cd frontend && npm run lint:fix
