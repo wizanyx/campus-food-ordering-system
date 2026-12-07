@@ -1,5 +1,5 @@
 import { Minus, Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,12 +13,19 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import "@/css/CustomizeDialog.css";
+import { Textarea } from "@/components/ui/textarea";
+import { formatPrice } from "@/lib/format";
+import {
+  isSingleChoice,
+  minSelections,
+  selectionPrice,
+  validateSelections,
+  type Selections,
+} from "@/lib/menu";
 import { useCartStore } from "@/stores/cartStore";
+import { toast } from "@/stores/toastStore";
+import type { MenuItem } from "@/types/api";
 import type { CartItemCustomization } from "@/types/cart.types";
-import type { MenuItem } from "@/types/menu.types";
 
 interface CustomizeDialogProps {
   item: MenuItem;
@@ -27,224 +34,225 @@ interface CustomizeDialogProps {
 
 export default function CustomizeDialog({ item, onClose }: CustomizeDialogProps) {
   const [quantity, setQuantity] = useState(1);
-  const [selections, setSelections] = useState<Record<string, string[]>>({});
-  const addItem = useCartStore((state) => state.addItem);
+  const [selections, setSelections] = useState<Selections>({});
+  const [notes, setNotes] = useState("");
+  const [errors, setErrors] = useState<Record<number, string>>({});
+  const groupRefs = useRef<Record<number, HTMLFieldSetElement | null>>({});
+  const addItem = useCartStore((s) => s.addItem);
 
-  const handleSelection = (optionId: string, choiceId: string, isRadio: boolean) => {
-    setSelections((prev) => {
-      if (isRadio) {
-        return { ...prev, [optionId]: [choiceId] };
-      } else {
-        const current = prev[optionId] || [];
-        if (current.includes(choiceId)) {
-          return { ...prev, [optionId]: current.filter((id) => id !== choiceId) };
-        } else {
-          return { ...prev, [optionId]: [...current, choiceId] };
-        }
-      }
-    });
+  const groups = [...item.customization_groups].sort((a, b) => a.display_order - b.display_order);
+  const unit = selectionPrice(item, selections);
+
+  const update = (groupId: number, next: number[]) => {
+    setSelections((prev) => ({ ...prev, [groupId]: next }));
+    setErrors(({ [groupId]: _removed, ...rest }) => rest);
   };
 
-  const isSelected = (optionId: string, choiceId: string) => {
-    return selections[optionId]?.includes(choiceId) || false;
+  const toggle = (groupId: number, optionId: number, checked: boolean) => {
+    const current = selections[groupId] ?? [];
+    update(groupId, checked ? [...current, optionId] : current.filter((id) => id !== optionId));
   };
 
-  const calculateTotalPrice = () => {
-    let additionalCost = 0;
-    item.options.forEach((option) => {
-      const selectedChoices = selections[option.id] || [];
-      selectedChoices.forEach((choiceId) => {
-        const choice = option.choices.find((c) => c.id === choiceId);
-        if (choice?.price) {
-          additionalCost += choice.price;
-        }
-      });
-    });
-    return (item.price + additionalCost) * quantity;
-  };
-
-  const handleAddToCart = () => {
-    // Validate required options
-    const missingRequired = item.options.filter(
-      (opt) => opt.required && (!selections[opt.id] || selections[opt.id].length === 0),
-    );
-
-    if (missingRequired.length > 0) {
-      alert(`Please select: ${missingRequired.map((o) => o.name).join(", ")}`);
+  const handleAdd = () => {
+    const found = validateSelections(item, selections);
+    setErrors(found);
+    const firstInvalid = groups.find((g) => found[g.id]);
+    if (firstInvalid) {
+      // Move focus to the first problem so keyboard and screen reader users land on it
+      groupRefs.current[firstInvalid.id]?.querySelector<HTMLElement>("button, input")?.focus();
       return;
     }
 
-    // Build customizations
-    const customizations: CartItemCustomization[] = [];
-    item.options.forEach((option) => {
-      const selectedChoices = selections[option.id] || [];
-      selectedChoices.forEach((choiceId) => {
-        const choice = option.choices.find((c) => c.id === choiceId);
-        if (choice) {
-          customizations.push({
-            optionId: option.id,
-            optionName: option.name,
-            choiceId: choice.id,
-            choiceLabel: choice.label,
-            additionalPrice: choice.price || 0,
-          });
-        }
-      });
-    });
+    const customizations: CartItemCustomization[] = groups.flatMap((group) =>
+      group.options
+        .filter((option) => selections[group.id]?.includes(option.id))
+        .map((option) => ({
+          groupId: group.id,
+          groupName: group.name,
+          optionId: option.id,
+          optionName: option.name,
+          priceModifier: Number(option.price_modifier),
+        })),
+    );
 
     addItem({
       menuItemId: item.id,
       name: item.name,
-      basePrice: item.price,
+      basePrice: Number(item.base_price),
       quantity,
       customizations,
-      totalPrice: calculateTotalPrice(),
+      specialInstructions: notes.trim() || undefined,
     });
-
+    toast.success(`Added ${quantity} × ${item.name} to your cart`);
     onClose();
   };
 
   return (
-    <Dialog open={true} onOpenChange={onClose} modal>
-      <DialogContent
-        className="dialog-content fixed top-[10%] left-[10%] max-h-[90vh] max-w-2xl translate-x-[-10%] translate-y-[-10%]"
-        style={{
-          position: "fixed",
-          top: "20%",
-          left: "20%",
-          transform: "translate(-20%, -20%)",
-          margin: 0,
-          zIndex: 99999,
-        }}
-      >
-        <DialogHeader className="dialog-header">
-          <DialogTitle className="dialog-title text-2xl">{item.name}</DialogTitle>
-          <DialogDescription className="dialog-description">
-            {item.description}
-            <span className="dialog-price mt-2 block text-xl font-bold text-orange-600">
-              ${item.price.toFixed(2)}
-            </span>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="flex max-h-[90vh] flex-col gap-0 p-0 sm:max-w-lg">
+        <DialogHeader className="border-b p-6 pb-4 text-left">
+          <DialogTitle className="text-xl">{item.name}</DialogTitle>
+          <DialogDescription>
+            {item.description}{" "}
+            <span className="font-semibold text-slate-900">{formatPrice(item.base_price)}</span>
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="scroll-area max-h-[50vh] pr-4">
-          <div className="options-container space-y-6">
-            {item.options.map((option) => (
-              <div key={option.id} className="option-group">
-                <Label className="option-label text-base font-semibold">
-                  {option.name}
-                  {option.required && (
-                    <span className="option-required text-destructive ml-1">*</span>
-                  )}
-                </Label>
+        <div className="flex-1 space-y-6 overflow-y-auto p-6">
+          {groups.map((group) => {
+            const error = errors[group.id];
+            const errorId = `group-${group.id}-error`;
+            const selected = selections[group.id] ?? [];
+            const required = minSelections(group) > 0;
+            return (
+              <fieldset
+                key={group.id}
+                ref={(el) => {
+                  groupRefs.current[group.id] = el;
+                }}
+                aria-describedby={error ? errorId : undefined}
+                className="space-y-2"
+              >
+                <legend className="flex w-full items-center justify-between font-semibold text-slate-900">
+                  {group.name}
+                  <span
+                    className={
+                      required
+                        ? "rounded bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-900"
+                        : "text-xs font-normal text-slate-600"
+                    }
+                  >
+                    {required
+                      ? "Required"
+                      : `Optional${group.max_selections > 1 ? `, up to ${group.max_selections}` : ""}`}
+                  </span>
+                </legend>
+                {error && (
+                  <p id={errorId} role="alert" className="text-destructive text-sm">
+                    {error}
+                  </p>
+                )}
 
-                <div className="mt-3 space-y-2">
-                  {option.type === "radio" ? (
-                    <RadioGroup
-                      className="radio-group"
-                      value={selections[option.id]?.[0] || ""}
-                      onValueChange={(value) => handleSelection(option.id, value, true)}
-                    >
-                      {option.choices.map((choice) => (
-                        <div
-                          key={choice.id}
-                          className="choice-item hover:bg-muted flex items-center justify-between rounded-lg p-3"
+                {isSingleChoice(group) ? (
+                  <RadioGroup
+                    aria-label={group.name}
+                    aria-invalid={Boolean(error)}
+                    value={selected[0]?.toString() ?? ""}
+                    onValueChange={(value) => update(group.id, [Number(value)])}
+                    className="gap-1"
+                  >
+                    {group.options.map((option) => (
+                      <OptionRow
+                        key={option.id}
+                        htmlFor={`option-${option.id}`}
+                        label={option.name}
+                        price={Number(option.price_modifier)}
+                      >
+                        <RadioGroupItem value={option.id.toString()} id={`option-${option.id}`} />
+                      </OptionRow>
+                    ))}
+                  </RadioGroup>
+                ) : (
+                  <div className="space-y-1">
+                    {group.options.map((option) => {
+                      const checked = selected.includes(option.id);
+                      const atLimit = !checked && selected.length >= group.max_selections;
+                      return (
+                        <OptionRow
+                          key={option.id}
+                          htmlFor={`option-${option.id}`}
+                          label={option.name}
+                          price={Number(option.price_modifier)}
                         >
-                          <div className="choice-left flex items-center space-x-2">
-                            <RadioGroupItem
-                              className="radio-item"
-                              value={choice.id}
-                              id={`${option.id}-${choice.id}`}
-                            />
-                            <Label
-                              htmlFor={`${option.id}-${choice.id}`}
-                              className="choice-label cursor-pointer"
-                            >
-                              {choice.label}
-                            </Label>
-                          </div>
-                          {choice.price && (
-                            <span className="choice-price text-muted-foreground font-medium">
-                              +${choice.price.toFixed(2)}
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </RadioGroup>
-                  ) : (
-                    <div className="space-y-2">
-                      {option.choices.map((choice) => (
-                        <div
-                          key={choice.id}
-                          className="choice-item hover:bg-muted flex items-center justify-between rounded-lg p-3"
-                        >
-                          <div className="choice-left flex items-center space-x-2">
-                            <Checkbox
-                              className="checkbox"
-                              id={`${option.id}-${choice.id}`}
-                              checked={isSelected(option.id, choice.id)}
-                              onCheckedChange={() => handleSelection(option.id, choice.id, false)}
-                            />
-                            <Label
-                              htmlFor={`${option.id}-${choice.id}`}
-                              className="choice-label cursor-pointer"
-                            >
-                              {choice.label}
-                            </Label>
-                          </div>
-                          {choice.price && (
-                            <span className="choice-price text-muted-foreground font-medium">
-                              +${choice.price.toFixed(2)}
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                          <Checkbox
+                            id={`option-${option.id}`}
+                            checked={checked}
+                            disabled={atLimit}
+                            onCheckedChange={(value) => toggle(group.id, option.id, value === true)}
+                          />
+                        </OptionRow>
+                      );
+                    })}
+                  </div>
+                )}
+              </fieldset>
+            );
+          })}
 
-                <Separator className="separator mt-4" />
-              </div>
-            ))}
+          <div className="grid gap-1.5">
+            <Label htmlFor={`notes-${item.id}`}>Special instructions (optional)</Label>
+            <Textarea
+              id={`notes-${item.id}`}
+              value={notes}
+              maxLength={500}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Allergies, sauce on the side…"
+            />
+          </div>
 
-            {/* Quantity */}
-            <div className="quantity-section flex items-center justify-between pt-2">
-              <Label className="option-label text-base font-semibold">Quantity</Label>
-              <div className="quantity-controls flex items-center gap-3">
-                <Button
-                  className="quantity-button"
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                >
-                  <Minus className="h-4 w-4" />
-                </Button>
-                <span className="quantity-value min-w-8 text-center text-xl font-bold">
-                  {quantity}
-                </span>
-                <Button
-                  className="quantity-button"
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setQuantity(quantity + 1)}
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </div>
+          <div className="flex items-center justify-between">
+            <span id={`qty-label-${item.id}`} className="font-semibold">
+              Quantity
+            </span>
+            <div
+              role="group"
+              aria-labelledby={`qty-label-${item.id}`}
+              className="flex items-center gap-3"
+            >
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                disabled={quantity <= 1}
+                aria-label="Decrease quantity"
+              >
+                <Minus aria-hidden="true" />
+              </Button>
+              <output aria-live="polite" className="min-w-8 text-center text-lg font-bold">
+                {quantity}
+              </output>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                aria-label="Increase quantity"
+              >
+                <Plus aria-hidden="true" />
+              </Button>
             </div>
           </div>
-        </ScrollArea>
+        </div>
 
-        <DialogFooter className="dialog-footer">
-          <Button
-            onClick={handleAddToCart}
-            className="add-to-cart-btn w-full bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700"
-            size="lg"
-          >
-            Add to Cart - ${calculateTotalPrice().toFixed(2)}
+        <DialogFooter className="border-t p-4">
+          <Button onClick={handleAdd} size="lg" className="w-full">
+            Add to cart · {formatPrice(unit * quantity)}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function OptionRow({
+  htmlFor,
+  label,
+  price,
+  children,
+}: {
+  htmlFor: string;
+  label: string;
+  price: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-slate-50">
+      <div className="flex items-center gap-3">
+        {children}
+        <Label htmlFor={htmlFor} className="cursor-pointer font-normal">
+          {label}
+        </Label>
+      </div>
+      {price > 0 && <span className="text-sm text-slate-600">+{formatPrice(price)}</span>}
+    </div>
   );
 }

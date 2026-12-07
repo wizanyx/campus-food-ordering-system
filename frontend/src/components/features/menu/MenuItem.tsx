@@ -1,49 +1,66 @@
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import CustomizeDialog from "@/components/features/menu/CustomizeDialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import type { MenuItem as MenuItemType } from "@/types/menu.types";
-import "@/css/MenuItem.css";
+import { formatPrice } from "@/lib/format";
+import { categoryEmoji } from "@/lib/menu";
+import { useCartStore } from "@/stores/cartStore";
+import { toast } from "@/stores/toastStore";
+import type { MenuItem as MenuItemType } from "@/types/api";
 
 interface MenuItemProps {
   item: MenuItemType;
+  categoryName?: string;
 }
 
-export default function MenuItem({ item }: MenuItemProps) {
+export default function MenuItem({ item, categoryName }: MenuItemProps) {
   const [showDialog, setShowDialog] = useState(false);
+  const addItem = useCartStore((s) => s.addItem);
+  const customizable = item.customization_groups.length > 0;
+
+  const handleAdd = () => {
+    if (customizable) {
+      setShowDialog(true);
+      return;
+    }
+    addItem({
+      menuItemId: item.id,
+      name: item.name,
+      basePrice: Number(item.base_price),
+      quantity: 1,
+      customizations: [],
+    });
+    toast.success(`Added ${item.name} to your cart`);
+  };
 
   return (
-    <>
-      <Card className="card-container group overflow-hidden">
-        <CardHeader className="card-header p-0">
-          <div className="bg-muted h-48 overflow-hidden">
-            <img
-              src={
-                item.image ||
-                `https://via.placeholder.com/400x300?text=${encodeURIComponent(item.name)}`
-              }
-              alt={item.name}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
-            />
-          </div>
-        </CardHeader>
-
-        <CardContent className="card-content p-4">
-          <h3 className="mb-1 line-clamp-1 text-lg font-bold">{item.name}</h3>
-          <p className="text-muted-foreground mb-3 line-clamp-2 text-sm">{item.description}</p>
-        </CardContent>
-
-        <CardFooter className="card-footer flex items-center justify-between p-4 pt-0">
-          <span className="price text-2xl font-bold text-orange-600">${item.price.toFixed(2)}</span>
-          <Button onClick={() => setShowDialog(true)} className="add-to-cart-button">
-            Add to Cart
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+      <div
+        aria-hidden="true"
+        className="flex h-32 items-center justify-center bg-gradient-to-br from-orange-100 via-amber-50 to-rose-100 text-6xl"
+      >
+        <span className="transition-transform duration-300 group-hover:scale-110">
+          {categoryEmoji(categoryName)}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-lg leading-tight font-semibold text-slate-900">{item.name}</h3>
+          <p className="font-bold whitespace-nowrap text-orange-800">
+            {formatPrice(item.base_price)}
+          </p>
+        </div>
+        {item.description && <p className="text-sm text-slate-600">{item.description}</p>}
+        <div className="mt-auto flex items-center justify-between pt-2">
+          <span className="text-xs text-slate-600">{customizable ? "Customizable" : " "}</span>
+          <Button onClick={handleAdd} aria-label={`Add ${item.name} to cart`}>
+            <Plus aria-hidden="true" />
+            Add
           </Button>
-        </CardFooter>
-      </Card>
-
-      {/* Customize Dialog */}
+        </div>
+      </div>
       {showDialog && <CustomizeDialog item={item} onClose={() => setShowDialog(false)} />}
-    </>
+    </article>
   );
 }

@@ -1,19 +1,19 @@
 export interface CartItemCustomization {
-  optionId: string;
+  groupId: number;
+  groupName: string;
+  optionId: number;
   optionName: string;
-  choiceId: string;
-  choiceLabel: string;
-  additionalPrice: number;
+  priceModifier: number;
 }
 
 export interface CartItem {
-  id: string; // Unique cart item ID
+  id: string; // Unique cart line ID
   menuItemId: number;
   name: string;
   basePrice: number;
   quantity: number;
   customizations: CartItemCustomization[];
-  totalPrice: number; // Base + customizations × quantity
+  specialInstructions?: string;
 }
 
 export interface CartStore {
@@ -22,6 +22,4 @@ export interface CartStore {
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
-  getTotalItems: () => number;
-  getTotalPrice: () => number;
 }
