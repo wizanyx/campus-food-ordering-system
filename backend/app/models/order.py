@@ -9,6 +9,7 @@ from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.types import str_enum
 
 if TYPE_CHECKING:
     from app.models.customization import ItemCustomizationOption
@@ -51,18 +52,18 @@ class Order(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
 
     status: Mapped[OrderStatus] = mapped_column(
-        String(20), default=OrderStatus.PENDING, nullable=False
+        str_enum(OrderStatus), default=OrderStatus.PENDING, nullable=False
     )
     total_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     special_instructions: Mapped[str | None] = mapped_column(Text)
 
     # Payment
     payment_status: Mapped[PaymentStatus] = mapped_column(
-        String(20),
+        str_enum(PaymentStatus),
         default=PaymentStatus.PENDING,
         nullable=False,
     )
-    payment_method: Mapped[PaymentMethod | None] = mapped_column(String(20))
+    payment_method: Mapped[PaymentMethod | None] = mapped_column(str_enum(PaymentMethod))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime)
 
     # Timestamps
@@ -77,6 +78,11 @@ class Order(Base):
         back_populates="order",
         cascade="all, delete-orphan",
     )
+
+    @property
+    def customer_name(self) -> str:
+        """Name of the student who placed the order (requires `user` to be loaded)."""
+        return self.user.full_name
 
     def __repr__(self) -> str:
         """String representation."""
@@ -94,7 +100,10 @@ class OrderItem(Base):
         ForeignKey("menu_items.id"), nullable=False, index=True
     )
 
+    # Snapshot of the item name so order history survives menu edits
+    item_name: Mapped[str] = mapped_column(String(200), nullable=False, server_default="")
     quantity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    # Unit price including customizations at the time of ordering
     price_at_time: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     special_instructions: Mapped[str | None] = mapped_column(Text)
 
@@ -109,7 +118,7 @@ class OrderItem(Base):
 
     def __repr__(self) -> str:
         """String representation."""
-        return f"<OrderItem {self.quantity}x {self.menu_item.name} @ ${self.price_at_time}>"
+        return f"<OrderItem {self.quantity}x {self.item_name} @ ${self.price_at_time}>"
 
 
 class OrderItemCustomization(Base):
@@ -127,6 +136,11 @@ class OrderItemCustomization(Base):
         index=True,
     )
 
+    # Snapshot of the option at the time of ordering
+    option_name: Mapped[str] = mapped_column(String(100), nullable=False, server_default="")
+    price_modifier: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False, server_default="0"
+    )
     quantity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
     # Relationships
@@ -138,4 +152,4 @@ class OrderItemCustomization(Base):
 
     def __repr__(self) -> str:
         """String representation."""
-        return f"<OrderItemCustomization {self.quantity}x {self.customization_option.name}>"
+        return f"<OrderItemCustomization {self.quantity}x {self.option_name}>"

@@ -22,6 +22,8 @@ class OrderItemCustomizationResponse(BaseModel):
 
     id: int
     customization_option_id: int
+    option_name: str
+    price_modifier: Decimal
     quantity: int
 
 
@@ -41,6 +43,7 @@ class OrderItemResponse(BaseModel):
 
     id: int
     menu_item_id: int
+    item_name: str
     quantity: int
     price_at_time: Decimal
     special_instructions: str | None
@@ -68,6 +71,7 @@ class OrderResponse(BaseModel):
 
     id: int
     user_id: int
+    customer_name: str
     status: OrderStatus
     total_price: Decimal
     special_instructions: str | None

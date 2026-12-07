@@ -1,50 +1,54 @@
 """Order endpoints."""
 
-from datetime import datetime
-from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.api.deps import get_current_active_user, require_student, require_worker_or_admin
 from app.db.base import get_db
-from app.models.menu import MenuItem
-from app.models.order import Order, OrderItem, OrderItemCustomization, OrderStatus
+from app.models.order import Order, OrderStatus
 from app.models.user import User, UserRole
+from app.realtime.manager import manager
 from app.schemas.order import (
     OrderCreateRequest,
     OrderDetailResponse,
-    OrderResponse,
     OrderUpdateStatusRequest,
 )
+from app.services import order_service
+from app.services.notifications import notify_order_ready
 
 router = APIRouter()
 
 
-@router.get("", response_model=list[OrderResponse])
+def _ensure_can_view(order: Order, user: User) -> None:
+    if user.role == UserRole.STUDENT and order.user_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to view this order",
+        )
+
+
+@router.get("", response_model=list[OrderDetailResponse])
 async def list_orders(
     db: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_active_user)],
-    status_filter: OrderStatus | None = None,
+    status_filter: Annotated[list[OrderStatus] | None, Query()] = None,
     skip: int = 0,
     limit: int = 100,
 ) -> list[Order]:
-    """List orders.
+    """List orders, newest first.
 
-    - Students: See only their own orders
-    - Workers/Admins: See all orders
+    - Students: only their own orders
+    - Workers/Admins: all orders (filter with repeated `status_filter` params)
     """
-    query = select(Order)
+    query = order_service.order_query()
 
-    # Students can only see their own orders
     if current_user.role == UserRole.STUDENT:
         query = query.where(Order.user_id == current_user.id)
 
     if status_filter:
-        query = query.where(Order.status == status_filter)
+        query = query.where(Order.status.in_(status_filter))
 
     query = query.order_by(Order.created_at.desc()).offset(skip).limit(limit)
 
@@ -58,71 +62,9 @@ async def create_order(
     db: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(require_student)],
 ) -> Order:
-    """Create a new order (students only)."""
-    total_price = Decimal("0")
-
-    # Create order
-    order = Order(
-        user_id=current_user.id,
-        special_instructions=order_data.special_instructions,
-        payment_method=order_data.payment_method,
-        total_price=Decimal("0"),  # Will calculate
-    )
-    db.add(order)
-    await db.flush()  # Get order ID
-
-    # Add order items
-    for item_data in order_data.items:
-        # Get menu item
-        result = await db.execute(select(MenuItem).where(MenuItem.id == item_data.menu_item_id))
-        menu_item = result.scalar_one_or_none()
-
-        if not menu_item:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Menu item {item_data.menu_item_id} not found",
-            )
-
-        if not menu_item.is_available:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Menu item '{menu_item.name}' is not available",
-            )
-
-        # Calculate price (base + customizations)
-        item_price = menu_item.base_price
-
-        # Create order item
-        order_item = OrderItem(
-            order_id=order.id,
-            menu_item_id=menu_item.id,
-            quantity=item_data.quantity,
-            price_at_time=item_price,  # Will update with customizations
-            special_instructions=item_data.special_instructions,
-        )
-        db.add(order_item)
-        await db.flush()  # Get order_item ID
-
-        # Add customizations
-        for custom_data in item_data.customizations:
-            customization = OrderItemCustomization(
-                order_item_id=order_item.id,
-                customization_option_id=custom_data.customization_option_id,
-                quantity=custom_data.quantity,
-            )
-            db.add(customization)
-
-            # TODO: Add price_modifier to total
-
-        # Update total
-        total_price += item_price * item_data.quantity
-
-    # Update order total
-    order.total_price = total_price
-
-    await db.commit()
-    await db.refresh(order, ["items"])
-
+    """Place a new order (students only). Prices are computed on the server."""
+    order = await order_service.create_order(db, current_user, order_data)
+    await manager.publish_order("order.created", order)
     return order
 
 
@@ -133,57 +75,49 @@ async def get_order(
     current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> Order:
     """Get order details."""
-    result = await db.execute(
-        select(Order)
-        .options(selectinload(Order.items).selectinload(OrderItem.customizations))
-        .where(Order.id == order_id)
-    )
-    order = result.scalar_one_or_none()
+    order = await order_service.get_order_or_404(db, order_id)
+    _ensure_can_view(order, current_user)
+    return order
 
-    if not order:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Order not found",
-        )
 
-    # Students can only see their own orders
-    if current_user.role == UserRole.STUDENT and order.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to view this order",
-        )
+@router.patch("/{order_id}/status", response_model=OrderDetailResponse)
+async def update_order_status(
+    order_id: int,
+    status_data: OrderUpdateStatusRequest,
+    background_tasks: BackgroundTasks,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _: Annotated[User, Depends(require_worker_or_admin)],
+) -> Order:
+    """Advance an order through its workflow (workers/admins only).
+
+    pending -> preparing -> ready -> completed, or cancelled before it is ready.
+    """
+    order = await order_service.get_order_or_404(db, order_id)
+    previous = order.status
+    order = await order_service.update_status(db, order, status_data.status)
+
+    if order.status != previous:
+        await manager.publish_order("order.updated", order)
+        if order.status == OrderStatus.READY:
+            background_tasks.add_task(notify_order_ready, order.user, order)
 
     return order
 
 
-@router.patch("/{order_id}/status", response_model=OrderResponse)
-async def update_order_status(
+@router.post("/{order_id}/cancel", response_model=OrderDetailResponse)
+async def cancel_order(
     order_id: int,
-    status_data: OrderUpdateStatusRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
-    _: Annotated[User, Depends(require_worker_or_admin)],
+    current_user: Annotated[User, Depends(require_student)],
 ) -> Order:
-    """Update order status (workers/admins only)."""
-    result = await db.execute(select(Order).where(Order.id == order_id))
-    order = result.scalar_one_or_none()
-
-    if not order:
+    """Cancel your own order while it is still pending (students only)."""
+    order = await order_service.get_order_or_404(db, order_id)
+    _ensure_can_view(order, current_user)
+    if order.status != OrderStatus.PENDING:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Order not found",
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only pending orders can be cancelled",
         )
-
-    # Update status
-    order.status = status_data.status
-
-    # Set timestamps
-    if status_data.status == OrderStatus.READY and not order.ready_at:
-        order.ready_at = datetime.utcnow()
-        # TODO: Send notification to student
-    elif status_data.status == OrderStatus.COMPLETED and not order.completed_at:
-        order.completed_at = datetime.utcnow()
-
-    await db.commit()
-    await db.refresh(order)
-
+    order = await order_service.update_status(db, order, OrderStatus.CANCELLED)
+    await manager.publish_order("order.updated", order)
     return order
