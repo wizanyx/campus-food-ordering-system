@@ -76,7 +76,7 @@ exclude = [
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]  # Allow unused imports in __init__.py
-"tests/*" = ["ARG"]       # Allow unused arguments in tests (fixtures)
+"**/tests/**" = ["ARG"]   # Allow unused arguments in tests (fixtures)
 "alembic/env.py" = ["E402"]  # Allow imports not at top
 
 [tool.ruff.lint.isort]
