@@ -8,6 +8,7 @@ from sqlalchemy import ForeignKey, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.types import str_enum
 
 if TYPE_CHECKING:
     from app.models.menu import MenuItem
@@ -33,7 +34,7 @@ class ItemCustomizationGroup(Base):
     )
 
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    type: Mapped[CustomizationType] = mapped_column(String(20), nullable=False)
+    type: Mapped[CustomizationType] = mapped_column(str_enum(CustomizationType), nullable=False)
     is_required: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     min_selections: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

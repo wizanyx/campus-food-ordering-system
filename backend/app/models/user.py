@@ -8,6 +8,7 @@ from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.types import str_enum
 
 if TYPE_CHECKING:
     from app.models.favorite import UserFavoriteItem
@@ -43,7 +44,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    role: Mapped[UserRole] = mapped_column(String(20), nullable=False, default=UserRole.STUDENT)
+    role: Mapped[UserRole] = mapped_column(
+        str_enum(UserRole), nullable=False, default=UserRole.STUDENT
+    )
 
     # Student-specific fields (required for students, null for workers/admins)
     college_id_number: Mapped[str | None] = mapped_column(String(50), unique=True, index=True)
