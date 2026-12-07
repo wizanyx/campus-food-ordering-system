@@ -1,6 +1,6 @@
 .PHONY: help install-all check fix clean run run-prod shell \
         test test-cov lint format \
-        db-upgrade db-downgrade db-migrate db-reset db-history db-current \
+        db-upgrade db-downgrade db-migrate db-reset db-history db-current db-seed db-seed-reset \
         frontend-install frontend-dev frontend-build frontend-preview \
         frontend-test frontend-check frontend-fix frontend-clean \
         dev check-all fix-all clean-all \
@@ -15,7 +15,7 @@ help:  ## Show this help message
 	@echo -e '\033[1;34mAvailable commands:\033[0m'
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1;32m%-25s\033[0m %s\n", $$1, $$2}'
 	@echo ''
-	@echo -e '\033[1;33mFirst time? Run: ./setup.sh --dev\033[0m'
+	@echo -e '\033[1;33mFirst time? Run: ./setup_dev.sh\033[0m'
 	@echo ''
 
 # ============================================================================
@@ -84,6 +84,12 @@ db-history:  ## Show database migration history
 
 db-current:  ## Show current database migration version
 	@cd backend && poetry run alembic current --verbose
+
+db-seed:  ## Add demo accounts, menu and opening hours (safe to re-run)
+	@cd backend && poetry run python -m app.scripts.seed
+
+db-seed-reset:  ## Wipe all data and re-seed the demo data
+	@cd backend && poetry run python -m app.scripts.seed --reset
 
 db-reset:  ## Reset database (WARNING: deletes all data)
 	@echo "⚠️  This will delete all data!"
@@ -199,6 +205,9 @@ docker-prod-restart:  ## Restart production Docker containers
 docker-prod-logs:  ## View production container logs
 	@docker-compose -f docker-compose.prod.yml logs -f
 
+docker-prod-seed:  ## Seed demo data into the production stack
+	@docker-compose -f docker-compose.prod.yml exec backend python -m app.scripts.seed
+
 docker-prod-ps:  ## Show production container status
 	@docker-compose -f docker-compose.prod.yml ps
 
@@ -235,6 +244,9 @@ run:  ## Start development servers (backend + frontend) with PostgreSQL database
 	@echo ""
 	@echo "📝 Applying database migrations..."
 	@make db-upgrade
+	@echo ""
+	@echo "🌱 Seeding demo data (skipped if already present)..."
+	@make db-seed
 	@echo ""
 	@echo "🚀 Starting backend development server..."
 	@make backend-run & \

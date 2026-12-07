@@ -186,6 +186,11 @@ echo ""
 
 cd backend
 
+# Prefer a Python 3.13 interpreter for the virtualenv when one is available
+if command_exists python3.13; then
+    poetry env use python3.13 > /dev/null
+fi
+
 # Install backend dependencies
 log_info "📦 Installing backend dependencies..."
 poetry install --with dev
@@ -267,7 +272,7 @@ echo ""
 
 # Run initial pre-commit on all files
 log_info "🔍 Running initial checks..."
-if pre-commit run --all-files 2>/dev/null || cd backend && poetry run pre-commit run --all-files && cd ..; then
+if (cd backend && poetry run pre-commit run --all-files); then
     log_success "All checks passed!"
 else
     log_warning "Some checks failed."
@@ -315,8 +320,14 @@ echo ""
 
 # Run migrations
 log_info "📝 Running database migrations..."
-cd backend && poetry run alembic upgrade head && cd ..
+(cd backend && poetry run alembic upgrade head)
 log_success "Database migrations applied"
+echo ""
+
+# Seed demo data
+log_info "🌱 Seeding demo accounts and menu..."
+(cd backend && poetry run python -m app.scripts.seed)
+log_success "Demo data ready (password for every demo account: password123)"
 echo ""
 
 # ========================================
@@ -335,6 +346,7 @@ echo -e "  ${GREEN}✓${NC} Playwright browsers installed"
 echo -e "  ${GREEN}✓${NC} Pre-commit hooks configured"
 echo -e "  ${GREEN}✓${NC} PostgreSQL database started"
 echo -e "  ${GREEN}✓${NC} Database migrations applied"
+echo -e "  ${GREEN}✓${NC} Demo data seeded"
 echo ""
 
 echo -e "${YELLOW}🚀 To start development:${NC}"
@@ -358,8 +370,10 @@ echo -e "  ${BLUE}make docker-logs${NC}        View database logs"
 echo ""
 
 echo -e "${YELLOW}📝 Next steps:${NC}"
-echo -e "  1. Review ${BLUE}backend/.env${NC} and ${BLUE}frontend/.env${NC}"
+echo -e "  1. (Optional) add Stripe/SendGrid/Twilio keys to ${BLUE}backend/.env${NC}"
 echo -e "  2. Run ${BLUE}make run${NC} to start development servers"
 echo -e "  3. Backend will be at: ${GREEN}http://localhost:8000${NC}"
 echo -e "  4. Frontend will be at: ${GREEN}http://localhost:5173${NC}"
+echo -e "  5. Sign in as student@example.com, worker@example.com or admin@example.com"
+echo -e "     (password: password123)"
 echo ""
