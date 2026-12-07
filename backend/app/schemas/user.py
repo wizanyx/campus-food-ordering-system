@@ -56,6 +56,13 @@ class UserUpdateRequest(BaseModel):
         return v
 
 
+class AdminUserUpdateRequest(BaseModel):
+    """Schema for an admin updating another user's account."""
+
+    full_name: str | None = Field(None, min_length=1, max_length=100)
+    is_active: bool | None = None
+
+
 class PasswordChangeRequest(BaseModel):
     """Schema for changing password."""
 

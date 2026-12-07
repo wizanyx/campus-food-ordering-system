@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_admin
@@ -22,17 +23,15 @@ router = APIRouter()
 @router.get("", response_model=list[MenuCategoryResponse])
 async def list_categories(
     db: Annotated[AsyncSession, Depends(get_db)],
+    include_inactive: bool = False,
     skip: int = 0,
     limit: int = 100,
 ) -> list[MenuCategory]:
-    """List all menu categories."""
-    result = await db.execute(
-        select(MenuCategory)
-        .where(MenuCategory.is_active)
-        .order_by(MenuCategory.display_order)
-        .offset(skip)
-        .limit(limit)
-    )
+    """List menu categories in display order (`include_inactive=true` for the admin view)."""
+    query = select(MenuCategory).order_by(MenuCategory.display_order, MenuCategory.name)
+    if not include_inactive:
+        query = query.where(MenuCategory.is_active)
+    result = await db.execute(query.offset(skip).limit(limit))
     return list(result.scalars().all())
 
 
@@ -99,7 +98,14 @@ async def update_category(
     for field, value in update_dict.items():
         setattr(category, field, value)
 
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Category with this name already exists",
+        ) from None
     await db.refresh(category)
 
     return category
@@ -122,4 +128,11 @@ async def delete_category(
         )
 
     await db.delete(category)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Items in this category appear in past orders. Hide the category instead.",
+        ) from None

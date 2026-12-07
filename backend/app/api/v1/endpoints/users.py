@@ -9,9 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_active_user, require_admin
 from app.core.security import get_password_hash, verify_password
 from app.db.base import get_db
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.user import (
     AdminResponse,
+    AdminUserUpdateRequest,
     PasswordChangeRequest,
     StudentResponse,
     UserResponse,
@@ -92,11 +93,15 @@ async def change_password(
 async def list_users(
     db: Annotated[AsyncSession, Depends(get_db)],
     _: Annotated[User, Depends(require_admin)],
+    role: UserRole | None = None,
     skip: int = 0,
     limit: int = 100,
 ) -> list[User]:
-    """List all users (admin only)."""
-    result = await db.execute(select(User).offset(skip).limit(limit))
+    """List all users (admin only), optionally filtered by role."""
+    query = select(User).order_by(User.id)
+    if role is not None:
+        query = query.where(User.role == role)
+    result = await db.execute(query.offset(skip).limit(limit))
     return list(result.scalars().all())
 
 
@@ -119,11 +124,37 @@ async def get_user(
     return user
 
 
+@router.patch("/{user_id}", response_model=UserResponse)
+async def update_user(
+    user_id: int,
+    update_data: AdminUserUpdateRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_admin: Annotated[User, Depends(require_admin)],
+) -> User:
+    """Update a user's name or activate/deactivate their account (admin only)."""
+    user = await db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    if update_data.is_active is False and user.id == current_admin.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot deactivate your own account",
+        )
+
+    for field, value in update_data.model_dump(exclude_unset=True).items():
+        setattr(user, field, value)
+
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(
     user_id: int,
     db: Annotated[AsyncSession, Depends(get_db)],
-    _: Annotated[User, Depends(require_admin)],
+    current_admin: Annotated[User, Depends(require_admin)],
 ) -> None:
     """Delete user (admin only)."""
     result = await db.execute(select(User).where(User.id == user_id))
@@ -133,6 +164,12 @@ async def delete_user(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
+        )
+
+    if user.id == current_admin.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot delete your own account",
         )
 
     await db.delete(user)
