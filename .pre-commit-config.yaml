@@ -41,7 +41,6 @@ repos:
           - fastapi>=0.121.3
           - starlette>=0.27.0
           - sqlalchemy>=2.0
-          - types-passlib
           - types-python-jose
         args: [--config-file=backend/pyproject.toml]
         exclude: ^backend/(tests/|alembic/)
